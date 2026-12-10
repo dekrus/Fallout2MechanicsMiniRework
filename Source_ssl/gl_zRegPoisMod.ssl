@@ -253,8 +253,6 @@
 #define art_max_frames(artFID)                        sfall_func2("art_frame_data", artFID, -1)
 #define set_frame_no_refresh(obj,frame) call_offset_v3(0x48AA84, obj, frame, 0)
 
-#define set_anim_priority_disabled write_byte(0x413C20, 0xC3)
-
 #define PID_NEVADA_SUPER_ANTIDOTE 53
 
 
@@ -289,7 +287,7 @@
 
 #define reg_anim_clear_forced(who)                    if sfall_510 <= 0 then call reg_anim_clear_forced_sfall_4(who); else begin gNeedToClearLocks = 1; reg_anim_func(REG_ANIM_CLEAR_FORCE, who); end
 
-
+#define OUTLINE_NOT_DISABLED 0x7FFFFFFF
 
 #include "sfall.h"
 #include "DEFINE.H"
@@ -457,8 +455,8 @@ variable F2MMR_POTENTIAL_PARTY_PIDs_ARRAY;
 variable ptr_to_id_array;
 variable gEndAttackAnim;
 variable gEndAttackAnimFrame;
-variable priority_disabled;
-variable anim_priority_byte;
+//variable priority_disabled;
+//variable anim_priority_byte;
 variable gAntidoteHealingWasSet;
 variable gSuperAntidoteHealingWasSet;
 variable apply_drug_script;
@@ -473,6 +471,7 @@ variable gPoisHypoTryTarget;
 variable gNeedToClearLocks;
 variable IfaceBarWinId;
 variable gQueueUpdated;
+variable set_ui_disable;
 //variable cur_map_event_array_name;
 
 variable party_levels;
@@ -3116,12 +3115,34 @@ procedure get_regen_by_id(variable critter, variable unique_id, variable PoisonT
    return RegenTickHP;
 end
 
+procedure ui_disable begin
+if set_ui_disable > 1 then
+   return;
+
+   game_ui_disable2;
+   set_cursor_animated_watch;
+   set_ui_disable = 2;
+end
+
+procedure ai_allow_continue_turn(variable critter) begin
+   call_offset_v0(0x4227DC);//combat turn
+   set_object_data(critter, OBJ_DATA_OUTLINE, get_object_data(critter, OBJ_DATA_OUTLINE) bwand OUTLINE_NOT_DISABLED);
+   if set_ui_disable <= 0 then begin
+      set_ui_disable = 1;
+      call ui_disable when not(game_ui_is_disabled);
+   end
+end
+
 procedure reg_anim_magic_hands_middle_combat(variable critter) begin
    if validate_critter_anim(critter, ANIM_magic_hands_middle) then begin
       reg_anim_combat_check(0);
       reg_anim_begin();
+      reg_anim_set_priority(sfall_510);
       reg_anim_animate(critter, ANIM_magic_hands_middle, -1);
       reg_anim_end();
+      if combat_is_initialized then begin
+         call ai_allow_continue_turn(critter);
+      end
    end
 end
 
@@ -3144,6 +3165,7 @@ procedure critter_use_item(variable critter,variable item,variable not_animate, 
                else begin
                   reg_anim_clear(critter);
                   reg_anim_begin();
+                  reg_anim_set_priority(sfall_510);
                   reg_anim_animate(critter, ANIM_magic_hands_middle, -1);
                   reg_anim_end();
                end
@@ -6119,20 +6141,20 @@ procedure REAL_COMBATDAMAGE_add_timer_failsafe begin
    cancel (REAL_COMBATDAMAGE_add_timer);
    add_global_timer_event(0, fixed_param_COMBATDAMAGE);
 end
-
-procedure disable_anim_priority begin
-   if priority_disabled > 0 orElse sfall_510 > 0 then
-      return;
-   set_anim_priority_disabled;
-   priority_disabled = 1;
-end
-
-procedure enable_anim_priority begin
-   if priority_disabled <= 0 then
-      return;
-   set_anim_priority_enabled;
-   priority_disabled = 0;
-end
+//
+//procedure disable_anim_priority begin
+   //if priority_disabled > 0 orElse sfall_510 > 0 then
+      //return;
+   //set_anim_priority_disabled;
+   //priority_disabled = 1;
+//end
+//
+//procedure enable_anim_priority begin
+   //if priority_disabled <= 0 then
+      //return;
+   //set_anim_priority_enabled;
+   //priority_disabled = 0;
+//end
 
 procedure change_perk_name begin
    variable old_name = modmsg(msg_perk_poison_mastery_name_old);
@@ -6254,7 +6276,7 @@ procedure timed_event_p_proc begin
       end
    end
    else if timed_event == fixed_param_COMBATDAMAGE_add_timer then begin
-      call enable_anim_priority;
+      //call enable_anim_priority;
       call REAL_COMBATDAMAGE_add_timer when (combat_data > 0 andAlso art_anim(obj_art_fid(get_object_data(combat_data, C_ATTACK_SOURCE))) == gEndAttackAnim andAlso get_object_data(get_object_data(combat_data, C_ATTACK_SOURCE), OBJ_DATA_CUR_FRM) == gEndAttackAnimFrame);
       call REAL_COMBATDAMAGE_add_timer_failsafe when (combat_data > 0 andAlso art_anim(obj_art_fid(get_object_data(combat_data, C_ATTACK_SOURCE))) == 0 andAlso get_object_data(get_object_data(combat_data, C_ATTACK_SOURCE), OBJ_DATA_CUR_FRM) == 0);
    end
@@ -6352,6 +6374,21 @@ procedure COMBATTURN begin
       clear_array(combatants_array);
    end
    combat_turn_start_time = cur_game_time;
+
+   if critter == dude_obj orElse critter_turn_status < 0 then begin
+      //if turn_status < 0 then begin
+         //first_turn_passed = 0;
+         //is_actual_combat = 0;
+      //end
+      //else if first_turn_passed <= 0 andAlso critter == dude_obj then begin
+         //first_turn_passed = 1;
+      //end
+      if set_ui_disable == 1 then
+         cancel (ui_disable);
+      set_ui_disable = 0;
+      return;
+   end
+
    if not(is_really_dead(critter, critter_state(critter), critter_cur_hp)) andAlso get_array(death_array, critter) == 0 then begin
 
       if critter_turn_status == COMBAT_TURN_START then begin
@@ -6955,9 +6992,9 @@ procedure AFTERHITROLL begin
    variable attack_type = get_object_data(combat_data, C_ATTACK_HIT_MODE);
    variable attack_anim_last = get_attack_anim_last(attacker, target, weapon, attack_type);
    gOneTimeCall = 0;
-   //gCombatDamagePoison = 0;
 
-   call disable_anim_priority;
+   //call disable_anim_priority;
+   //call enable_anim_priority in 0;
    gEndAttackAnim = attack_anim_last;
    add_global_timer_event(0, fixed_param_COMBATDAMAGE_add_timer);
 end
@@ -7326,8 +7363,8 @@ procedure start begin
             set_stat_max(STAT_heal_rate, new_max_hr);
             set_stat_min(STAT_heal_rate, -new_max_hr);
          end
-         if sfall_510 <= 0 then
-            anim_priority_byte = read_byte(0x413C20);
+         //if sfall_510 <= 0 then
+            //anim_priority_byte = read_byte(0x413C20);
 
          tmp_map_exit_event_array = create_array_map;
          event_free_key_array = load_array(event_key_array_name);

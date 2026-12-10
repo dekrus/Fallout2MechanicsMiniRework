@@ -344,6 +344,7 @@ procedure g_use_item_self begin
       reg_anim_combat_check(0);
       reg_anim_clear_forced(gCritter)
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+      reg_anim_set_priority(sfall_510);
       reg_anim_turn_towards(gCritter, tile, -1);
       reg_anim_callback(clear_all_locks);
       reg_anim_end();
@@ -353,6 +354,7 @@ procedure g_use_item_self begin
       reg_anim_combat_check(0);
       reg_anim_clear_forced(gCritter)
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+      reg_anim_set_priority(sfall_510);
       reg_anim_animate(gCritter, ANIM_magic_hands_middle, 0);
       reg_anim_callback(clear_all_locks);
       reg_anim_end();
@@ -371,6 +373,7 @@ procedure g_use_item_self begin
          reg_anim_combat_check(0);
          reg_anim_clear_forced(gCritter)
          reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+         reg_anim_set_priority(sfall_510);
          reg_anim_animate(gCritter, ANIM_magic_hands_middle, 0);
          reg_anim_callback(clear_all_locks);
          reg_anim_end();
@@ -425,6 +428,7 @@ procedure g_use_item_self_fa(variable critter, variable item, variable skip_anim
       reg_anim_combat_check(0);
       reg_anim_clear_forced(critter)
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+      reg_anim_set_priority(sfall_510);
       reg_anim_turn_towards(critter, tile, -1);
       if skip_anim <= 0 then
          reg_anim_animate(critter, ANIM_magic_hands_middle, 0);
@@ -448,6 +452,7 @@ procedure g_use_item_self_fa(variable critter, variable item, variable skip_anim
       reg_anim_combat_check(0);
       reg_anim_clear_forced(critter)
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+      reg_anim_set_priority(sfall_510);
       reg_anim_turn_towards(critter, tile, -1);
       reg_anim_callback(clear_all_locks);
       reg_anim_end();
@@ -461,6 +466,7 @@ procedure g_use_item_self_fa(variable critter, variable item, variable skip_anim
       reg_anim_combat_check(0);
       reg_anim_clear_forced(critter)
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+      reg_anim_set_priority(sfall_510);
       reg_anim_turn_towards(critter, tile, -1);
       if skip_anim <= 0 then
          reg_anim_animate(critter, ANIM_magic_hands_middle, 0);
@@ -496,6 +502,7 @@ procedure g_use_item_self_doc(variable critter, variable item, variable skip_ani
       reg_anim_combat_check(0);
       reg_anim_clear_forced(critter)
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+      reg_anim_set_priority(sfall_510);
       reg_anim_turn_towards(critter, tile, -1);
       if skip_anim <= 0 then
          reg_anim_animate(critter, ANIM_magic_hands_middle, 0);
@@ -520,6 +527,7 @@ procedure g_use_item_self_doc(variable critter, variable item, variable skip_ani
       reg_anim_combat_check(0);
       reg_anim_clear_forced(critter)
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+      reg_anim_set_priority(sfall_510);
       reg_anim_turn_towards(critter, tile, -1);
       reg_anim_callback(clear_all_locks);
       reg_anim_end();
@@ -533,6 +541,7 @@ procedure g_use_item_self_doc(variable critter, variable item, variable skip_ani
       reg_anim_combat_check(0);
       reg_anim_clear_forced(critter)
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+      reg_anim_set_priority(sfall_510);
       reg_anim_turn_towards(critter, tile, -1);
       if skip_anim <= 0 then
          reg_anim_animate(critter, ANIM_magic_hands_middle, 0);
@@ -617,6 +626,7 @@ procedure g_use_check_item_and_self_heal begin
    reg_anim_combat_check(0);
    reg_anim_clear_forced(gCritter)
    reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+   reg_anim_set_priority(sfall_510);
    reg_anim_turn_towards(gCritter, tile_before_critter(gCritter), -1);
    reg_anim_callback(clear_all_locks);
    reg_anim_end();
@@ -656,6 +666,7 @@ procedure g_use_item_on_target begin
       reg_anim_combat_check(0);
       reg_anim_clear_forced(gCritter)
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+      reg_anim_set_priority(sfall_510);
       reg_anim_turn_towards(gCritter, tile, -1);
       reg_anim_callback(clear_all_locks);
       reg_anim_end();
@@ -665,6 +676,7 @@ procedure g_use_item_on_target begin
       reg_anim_combat_check(0);
       reg_anim_clear_forced(gCritter)
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+      reg_anim_set_priority(sfall_510);
       reg_anim_animate(gCritter, ANIM_magic_hands_middle, 0);
       reg_anim_callback(clear_all_locks);
       reg_anim_end();
@@ -677,6 +689,7 @@ procedure g_use_item_on_target begin
          reg_anim_combat_check(0);
          reg_anim_clear_forced(gCritter)
          reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+         reg_anim_set_priority(sfall_510);
          reg_anim_animate(gCritter, ANIM_magic_hands_middle, 0);
          reg_anim_callback(clear_all_locks);
          reg_anim_end();
@@ -874,6 +887,7 @@ procedure g_repair_self begin
       reg_anim_combat_check(0);
       reg_anim_clear_forced(gCritter)
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+      reg_anim_set_priority(sfall_510);
       reg_anim_turn_towards(gCritter, tile, -1);
       reg_anim_callback(clear_all_locks);
       reg_anim_end();
@@ -885,6 +899,7 @@ procedure g_repair_self begin
       reg_anim_combat_check(0);
       reg_anim_clear_forced(gCritter)
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+      reg_anim_set_priority(sfall_510);
       reg_anim_animate(gCritter, ANIM_magic_hands_middle, 0);
       reg_anim_callback(clear_all_locks);
       reg_anim_end();
@@ -1193,6 +1208,7 @@ procedure g_use_repair_on_target_last_target begin
       reg_anim_combat_check(0);
       reg_anim_clear_forced(gCritter)
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+      reg_anim_set_priority(sfall_510);
       reg_anim_turn_towards(gCritter, tile, -1);
       reg_anim_callback(clear_all_locks);
       reg_anim_end();
@@ -1206,6 +1222,7 @@ procedure g_use_repair_on_target_last_target begin
       reg_anim_combat_check(0);
       reg_anim_clear_forced(gCritter)
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+      reg_anim_set_priority(sfall_510);
       reg_anim_turn_towards(gCritter, tile, -1);
       reg_anim_animate(gCritter, ANIM_throw_punch, 0);
       reg_anim_play_sfx(gCritter,sfx_build_char_name(gCritter,ANIM_throw_punch,snd_contact), 0);
@@ -1229,6 +1246,7 @@ procedure reg_anim_combat_robot_repair_another_target(variable critter, variable
    reg_anim_combat_check(0);
    reg_anim_clear_forced(gCritter)
    reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+   reg_anim_set_priority(sfall_510);
    reg_anim_animate(gCritter, ANIM_throw_punch, 0);
    reg_anim_play_sfx(gCritter,sfx_build_char_name(gCritter,ANIM_throw_punch,snd_contact), 0);
    reg_anim_obj_run_to_obj(gCritter, target, -1);
@@ -1270,6 +1288,7 @@ procedure g_use_repair_on_target begin
       reg_anim_combat_check(0);
       reg_anim_clear_forced(gCritter)
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+      reg_anim_set_priority(sfall_510);
       reg_anim_turn_towards(gCritter, target_tile, -1);
       reg_anim_callback(clear_all_locks);
       reg_anim_end();
@@ -1288,6 +1307,7 @@ procedure g_use_repair_on_target begin
          reg_anim_combat_check(0);
          reg_anim_clear_forced(gCritter)
          reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+         reg_anim_set_priority(sfall_510);
          reg_anim_turn_towards(gCritter, target_tile, -1);
          reg_anim_animate(gCritter, ANIM_throw_punch, 0);
          reg_anim_play_sfx(gCritter,sfx_build_char_name(gCritter,ANIM_throw_punch,snd_contact), 0);
@@ -1678,6 +1698,7 @@ procedure reg_anim_combat_get_and_use_item_on_self(variable critter, variable ob
 
    reg_anim_combat_check(0);
    reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+   reg_anim_set_priority(sfall_510);
    reg_anim_obj_run_to_obj(gCritter, obj, 0);
    reg_anim_turn_towards(gCritter, tile_num(obj), -1);
    if validate_critter_anim(gCritter, ANIM_magic_hands_ground) then
@@ -1714,6 +1735,7 @@ procedure reg_anim_combat_use_item_on_target(variable critter, variable critter_
 
    reg_anim_combat_check(0);
    reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+   reg_anim_set_priority(sfall_510);
    if standup_anim != 0 then
       reg_anim_animate(gCritter, standup_anim, -1);
    reg_anim_obj_run_to_obj(gCritter, target, -1);
@@ -1757,6 +1779,7 @@ procedure reg_anim_combat_robot_repair_target(variable critter, variable critter
 
    reg_anim_combat_check(0);
    reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+   reg_anim_set_priority(sfall_510);
    if standup_anim != 0 then
       reg_anim_animate(gCritter, standup_anim, -1);
    reg_anim_obj_run_to_obj(gCritter, target, -1);
@@ -1791,6 +1814,7 @@ procedure reg_anim_combat_use_item_on_self(variable critter, variable critter_cu
 
    reg_anim_combat_check(0);
    reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+   reg_anim_set_priority(sfall_510);
    if standup_anim != 0 then
       reg_anim_animate(gCritter, standup_anim, -1);
 

@@ -139,8 +139,7 @@
 #define COMBAT_SPEED_GAUSS   90
 
 #define injure_allowed_flags_addr 0x45AF10
-#define set_anim_priority_disabled write_byte(0x413C20, 0xC3)
-#define set_anim_priority_enabled write_byte(0x413C20, anim_priority_byte)
+
 
 #define reg_anim_callback_delay(arg0, arg1, proc, delay) call_offset_v4(0x414E98, arg0, arg1, proc, delay);
 #define reg_anim_set_scr_fix_val(obj_sid, value, delay) call_offset_v4(0x414E98, obj_sid, value, 0x4A3B34, delay)
@@ -497,6 +496,7 @@ variable critter_injure_modded;
 variable last_combat_speed = -1;
 
 variable InterfaceBarWindow;
+variable InterfaceBarWeaponModeChangeInProcess;
 variable SoundEffectsEnabled = -1;
 variable PlayerSpeedup1;
 variable player_speedup_was_enabled;
@@ -3692,6 +3692,7 @@ procedure add_show_dmg_timer begin
       timer = create_object_sid(PID_PROJ_LASER, 0, 0, -1);
       reg_anim_combat_check(0);
       reg_anim_begin();
+      reg_anim_set_priority;
       reg_anim_animate(timer, ANIM_stand, -1);
       reg_anim_animate_reverse(timer, ANIM_stand, 1);
       reg_anim_destroy(timer);
@@ -4078,7 +4079,7 @@ procedure critter_inflict_dmg(variable target,variable attacker,variable dmg_val
    if not(is_in_prone_anim(target_cur_anim)) orElse (flags bwand DAM_DEAD) != 0 then
       reg_anim_clear_forced(target)
    reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
-
+   reg_anim_set_priority;
 
    // dodge anim
    if cur_dmg < 0 orElse (target_cr_flags bwand CFLG_INVULN) then begin
@@ -4327,6 +4328,7 @@ procedure plasma_alt_explosion begin
       exlposion = create_object(pid, tar_tile, target_elevation);
       reg_anim_combat_check(0);
       reg_anim_begin();
+      reg_anim_set_priority;
       reg_anim_animate(exlposion,0, 0);
       if blast_radius >= 2 then begin
          reg_anim_animate_reverse(exlposion,0, 2);
@@ -4361,6 +4363,7 @@ procedure plasma_alt_explosion begin
          set_object_data(exlposion_2, OBJ_DATA_CUR_FRM, 7);
 
          reg_anim_begin();
+         reg_anim_set_priority;
          reg_anim_unset_flag(exlposion, OBJECT_HIDDEN, 0);
          reg_anim_play_sfx(exlposion, sfx, -1);
          reg_anim_animate_reverse(exlposion, ANIM_stand, 0);
@@ -4370,6 +4373,7 @@ procedure plasma_alt_explosion begin
 
          reg_anim_combat_check(0);
          reg_anim_begin();
+         reg_anim_set_priority;
          reg_anim_unset_flag(exlposion_2, OBJECT_HIDDEN, 0);
          reg_anim_animate_reverse(exlposion_2, ANIM_stand, 0);
          reg_anim_set_flag(exlposion_2, FLAG_OBJECT_HIDDEN, 2);
@@ -4380,6 +4384,7 @@ procedure plasma_alt_explosion begin
          set_object_data(exlposion, OBJ_DATA_CUR_X, get_object_data(exlposion, OBJ_DATA_CUR_X) - 4);
          set_object_data(exlposion, OBJ_DATA_CUR_Y, get_object_data(exlposion, OBJ_DATA_CUR_Y) - 20);
          reg_anim_begin();
+         reg_anim_set_priority;
          reg_anim_unset_flag(exlposion, OBJECT_HIDDEN, 0);
          reg_anim_play_sfx(exlposion, sfx, -1);
          reg_anim_animate(exlposion,ANIM_stand, 0);
@@ -4397,6 +4402,7 @@ procedure plasma_alt_explosion begin
             set_object_data(exlposion, OBJ_DATA_CUR_X, get_object_data(exlposion, OBJ_DATA_CUR_X) - 4);
             set_object_data(exlposion, OBJ_DATA_CUR_Y, get_object_data(exlposion, OBJ_DATA_CUR_Y) - 20);
             reg_anim_begin();
+            reg_anim_set_priority;
             reg_anim_unset_flag(exlposion, OBJECT_HIDDEN, 0);
             reg_anim_animate(exlposion,ANIM_stand, 0);
             if blast_radius <= 2 then
@@ -4545,6 +4551,7 @@ procedure laser_line_dmg_anim(variable attacker, variable target, variable new_t
    reg_anim_clear_forced(placeholder)
    reg_anim_clear_forced(projectile)
    reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+   reg_anim_set_priority;
    reg_anim_turn_towards(placeholder, target_tile, -1);
    reg_anim_animate(placeholder, ANIM_point, -1);
    //reg_anim_animate_and_move(projectile, new_tar_tile, ANIM_walk, (weapon_point_max_frames));
@@ -4987,6 +4994,7 @@ procedure callback_electrical_chain_dmg_next_tile begin
    set_object_data(emp_expl, OBJ_DATA_OUTLINE, OUTLINE_BLINKING_CYAN);
    reg_anim_combat_check(0);
    reg_anim_begin();
+   reg_anim_set_priority;
    if ElecSameTargets >= 0 then
       reg_anim_play_sfx(emp_expl, "MAFEYEZQ", 0);
    reg_anim_unset_flag(emp_expl, OBJECT_HIDDEN, 0);
@@ -5017,6 +5025,7 @@ procedure callback_electrical_chain_dmg_next_tile begin
    if max_count > 0 then begin
       reg_anim_combat_check(0);
       reg_anim_begin();
+      reg_anim_set_priority;
       foreach cur_rot in full_path begin
          cur_tile = tile_num_in_direction(cur_tile, cur_rot, 1);
          expl_on_path = create_object_sid(PID_EXPLOSION_EMP_1, cur_tile, target_elevation, -1);
@@ -5036,6 +5045,7 @@ procedure callback_electrical_chain_dmg_next_tile begin
             anim_count = 0;
             reg_anim_combat_check(0);
             reg_anim_begin();
+            reg_anim_set_priority;
          end
       end
       reg_anim_end();
@@ -5056,6 +5066,7 @@ procedure callback_electrical_chain_dmg_next_tile begin
          set_object_data(proj, OBJ_DATA_OUTLINE, OUTLINE_BLINKING_CYAN);
          reg_anim_combat_check(0);
          reg_anim_begin();
+         reg_anim_set_priority;
          reg_anim_unset_flag(proj, OBJECT_HIDDEN, -1);
          //if gPulseTileNextDistance <= 6 then begin
             reg_anim_animate(proj, ANIM_stand, -1);
@@ -5122,6 +5133,7 @@ procedure hide_proj_on_target_hit_and_play_sound(variable attacker, variable tar
    end
    reg_anim_combat_check(0);
    reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+   reg_anim_set_priority;
    reg_anim_turn_towards(placeholder, target_tile, -1);
    reg_anim_animate(placeholder, ANIM_point, -1);
    if projectile != 0 then begin
@@ -5358,6 +5370,7 @@ procedure laser_line_dmg_setup begin
    set_flags(timer, FLAGS_GHOST_OBJECT);
    reg_anim_combat_check(0);
    reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+   reg_anim_set_priority;
    reg_anim_animate(timer, ANIM_stand, 0);
    reg_anim_destroy(timer);
    reg_anim_end();
@@ -5427,6 +5440,7 @@ procedure gauss_line_dmg_anim(variable attacker, variable target, variable new_t
 
    reg_anim_combat_check(0);
    reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+   reg_anim_set_priority;
    reg_anim_turn_towards(placeholder, target_tile, -1);
    reg_anim_animate(placeholder, ANIM_point, -1);
    if projectile then begin
@@ -5704,6 +5718,7 @@ procedure gauss_line_dmg_setup begin
    set_flags(timer, FLAGS_GHOST_OBJECT);
    reg_anim_combat_check(0);
    reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+   reg_anim_set_priority;
    reg_anim_animate(timer, ANIM_stand, 0);
    reg_anim_destroy(timer);
    reg_anim_end();
@@ -5973,6 +5988,7 @@ procedure plasma_aoe_dmg_setup begin
    set_flags(timer, FLAGS_GHOST_OBJECT);
    reg_anim_combat_check(0);
    reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+   reg_anim_set_priority;
    reg_anim_animate(timer, ANIM_stand, 0);
    reg_anim_destroy(timer);
    reg_anim_end();
@@ -6173,6 +6189,7 @@ procedure electrical_chain_dmg_fail(variable attacker) begin
 
    reg_anim_combat_check(0);
    reg_anim_func(REG_ANIM_BEGIN, RB_UNRESERVED);
+   reg_anim_set_priority;
    reg_anim_animate(attacker_dummy, ANIM_point, -1);
    reg_anim_animate(attacker_dummy, ANIM_fire_single, -1);
    reg_anim_unset_flag(emp_expl, OBJECT_HIDDEN, -1);
@@ -6220,6 +6237,7 @@ procedure electrical_chain_dmg_setup begin
    set_flags(timer, FLAGS_GHOST_OBJECT);
    reg_anim_combat_check(0);
    reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+   reg_anim_set_priority;
    reg_anim_animate(timer, ANIM_stand, 0);
    reg_anim_destroy(timer);
    reg_anim_end();
@@ -6336,6 +6354,7 @@ procedure double_tap_get_coord_combat_damage_anim begin
       move_to(projectile, bullet_tile, elevation(attacker));
       reg_anim_combat_check(0);
       reg_anim_begin();
+      reg_anim_set_priority;
       reg_anim_unset_flag(projectile, OBJECT_HIDDEN, 0);
       reg_anim_animate_and_move(projectile, end_tile, ANIM_walk, 0);
       reg_anim_callback(double_tap_combat_damage);
@@ -6426,6 +6445,7 @@ procedure set_attacker_coord_and_anim_projectile begin
       move_to(projectile, bullet_tile, elevation(attacker));
       reg_anim_combat_check(0);
       reg_anim_begin();
+      reg_anim_set_priority;
       reg_anim_unset_flag(projectile, OBJECT_HIDDEN, 0);
       reg_anim_animate_and_move(projectile, end_tile, ANIM_walk, 0);
       if is_hit then begin
@@ -6459,6 +6479,7 @@ procedure callback_tile_refresh_display_enable begin
    timer = create_object_sid(pid_trans_block, 0, 0, -1);
    reg_anim_combat_check(0);
    reg_anim_begin();
+   reg_anim_set_priority;
    reg_anim_animate(timer, ANIM_stand, 0);
    reg_anim_animate_reverse(timer, ANIM_stand, 0);
    reg_anim_callback(callback_tile_refresh_display_enable2);
@@ -6639,6 +6660,7 @@ procedure pistol_double_tap_setup begin
    set_flags(timer, FLAGS_GHOST_OBJECT);
    reg_anim_combat_check(0);
    reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
+   reg_anim_set_priority;
    reg_anim_animate(timer, ANIM_stand, 0);
    reg_anim_destroy(timer);
    reg_anim_end();
@@ -7495,6 +7517,7 @@ procedure AFTERHITROLL begin
             timer = create_object_sid(pid_trans_block, 0, 0, -1);
             reg_anim_combat_check(0);
             reg_anim_begin();
+            reg_anim_set_priority;
             reg_anim_animate(timer, ANIM_stand, 0);
             reg_anim_animate_reverse(timer, ANIM_stand, 0);
             reg_anim_callback(electrical_chain_dmg_setup);
@@ -7563,6 +7586,7 @@ procedure AFTERHITROLL begin
             timer = create_object_sid(pid_trans_block, 0, 0, -1);
             reg_anim_combat_check(0);
             reg_anim_begin();
+            reg_anim_set_priority;
             reg_anim_animate(timer, ANIM_stand, 0);
             reg_anim_animate_reverse(timer, ANIM_stand, 0);
             reg_anim_callback(plasma_aoe_dmg_setup);
@@ -7686,6 +7710,7 @@ procedure AFTERHITROLL begin
             timer = create_object_sid(pid_trans_block, 0, 0, -1);
             reg_anim_combat_check(0);
             reg_anim_begin();
+            reg_anim_set_priority;
             reg_anim_animate(timer, ANIM_stand, 0);
             reg_anim_animate_reverse(timer, ANIM_stand, 0);
             reg_anim_callback(laser_line_dmg_setup);
@@ -7730,6 +7755,7 @@ procedure AFTERHITROLL begin
             timer = create_object_sid(pid_trans_block, 0, 0, -1);
             reg_anim_combat_check(0);
             reg_anim_begin();
+            reg_anim_set_priority;
             reg_anim_animate(timer, ANIM_stand, 0);
             reg_anim_animate_reverse(timer, ANIM_stand, 0);
             reg_anim_callback(gauss_line_dmg_setup);
@@ -7751,6 +7777,7 @@ procedure AFTERHITROLL begin
          timer = create_object_sid(pid_trans_block, 0, 0, -1);
          reg_anim_combat_check(0);
          reg_anim_begin();
+         reg_anim_set_priority;
          reg_anim_animate(timer, ANIM_stand, 0);
          reg_anim_animate_reverse(timer, ANIM_stand, 0);
          reg_anim_callback(pistol_double_tap_setup);
@@ -8578,11 +8605,15 @@ procedure set_aimed_button begin
    write_int(current_mode_adr, current_mode + 1);
    write_int(0x519024, InterfaceBarWindow);
    intface_redraw;
+   InterfaceBarWeaponModeChangeInProcess = 0;
 end
 
 procedure set_aimed_burst(variable key_is_pressed = 0) begin
    variable timer;
    variable combat_state;
+   if InterfaceBarWeaponModeChangeInProcess then
+      return;
+   InterfaceBarWeaponModeChangeInProcess = 1;
    InterfaceBarWindow = read_int(0x519024);
    write_int(0x519024, -1);
    if key_is_pressed <= 0 then begin
@@ -8591,16 +8622,18 @@ procedure set_aimed_burst(variable key_is_pressed = 0) begin
       timer = create_object_sid(pid_trans_block, 0, 0, -1);
       reg_anim_combat_check(0);
       reg_anim_begin();
+      reg_anim_set_priority;
       reg_anim_animate(timer, ANIM_stand, 0);
       reg_anim_animate_reverse(timer, ANIM_stand, 0);
       reg_anim_callback(set_aimed_button);
       reg_anim_destroy(timer);
-      reg_anim_callback(clear_all_locks);
       reg_anim_end();
       write_int(0x510944, combat_state);
+      call clear_all_locks in 0;
    end
-   else
+   else begin
       call set_aimed_button in 0;
+   end
 end
 
 procedure MOUSECLICK begin
