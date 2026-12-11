@@ -2299,6 +2299,49 @@ procedure get_real_dude_traits begin
    return traits_have_changed;
 end
 
+procedure check_toughness_bonus(variable critter_ptr, variable uniq_id, variable mod_disabled = 0) begin
+   variable real_ranks, stored_ranks, diff, i;
+   stored_ranks = gToughnessArr[uniq_id];
+   if mod_disabled then begin
+      if stored_ranks <= 0 then
+         return;
+
+      for (i = 1; i <= 6; i++) begin
+         set_critter_extra_stat(critter_ptr, STAT_dmg_resist + i, get_critter_extra_stat(critter_ptr, STAT_dmg_resist + i) - stored_ranks * TOUGHNESS_BONUS_PER_RANK);
+      end
+
+      gToughnessArr[uniq_id] = 0;
+      if sfall_508 > 0 then begin
+         display_stats;
+         inventory_redraw(-1);
+      end
+      return;
+   end
+
+   real_ranks = has_trait(TRAIT_PERK, critter_ptr, PERK_toughness);
+   if real_ranks == stored_ranks then
+      return;
+
+   if real_ranks > 2 then begin
+      if (critter_ptr == dude_obj) then
+         set_perk_owed(get_perk_owed + (real_ranks - 2));
+      critter_rm_trait(critter_ptr, TRAIT_PERK, PERK_toughness, real_ranks - 2);
+      real_ranks = 2;
+   end
+
+   diff = real_ranks - stored_ranks;
+
+   for (i = 1; i <= 6; i++) begin
+      set_critter_extra_stat(critter_ptr, STAT_dmg_resist + i, get_critter_extra_stat(critter_ptr, STAT_dmg_resist + i) + diff * TOUGHNESS_BONUS_PER_RANK);
+   end
+
+   gToughnessArr[uniq_id] = real_ranks;
+   if sfall_508 > 0 then begin
+      display_stats;
+      inventory_redraw(-1);
+   end
+end
+
 procedure timed_event_p_proc begin
    variable param = fixed_param;
 
@@ -2308,6 +2351,7 @@ procedure timed_event_p_proc begin
    end
    if param == timed_get_traits then begin
       call get_real_dude_traits;
+      call check_toughness_bonus(dude_obj, get_unique_id(dude_obj));
       trait_timer_is_up = 0;
    end
    else if param == timed_hp_regen then begin
@@ -4772,42 +4816,6 @@ procedure check_ini_path begin
    end
 end
 
-procedure check_toughness_bonus(variable critter_ptr, variable uniq_id, variable mod_disabled = 0) begin
-   variable real_ranks, stored_ranks, diff, i;
-   stored_ranks = gToughnessArr[uniq_id];
-   if mod_disabled then begin
-      if stored_ranks <= 0 then
-         return;
-
-      for (i = 1; i <= 6; i++) begin
-         set_critter_extra_stat(critter_ptr, STAT_dmg_resist + i, get_critter_extra_stat(critter_ptr, STAT_dmg_resist + i) - stored_ranks * TOUGHNESS_BONUS_PER_RANK);
-      end
-
-      gToughnessArr[uniq_id] = 0;
-      return;
-   end
-
-   real_ranks = has_trait(TRAIT_PERK, critter_ptr, PERK_toughness);
-   if real_ranks == stored_ranks then
-      return;
-
-   if real_ranks > 2 then begin
-      if (critter_ptr == dude_obj) then
-         set_perk_owed(get_perk_owed + (real_ranks - 2));
-      critter_rm_trait(critter_ptr, TRAIT_PERK, PERK_toughness, real_ranks - 2);
-      real_ranks = 2;
-   end
-
-   diff = real_ranks - stored_ranks;
-
-   for (i = 1; i <= 6; i++) begin
-      set_critter_extra_stat(critter_ptr, STAT_dmg_resist + i, get_critter_extra_stat(critter_ptr, STAT_dmg_resist + i) + diff * TOUGHNESS_BONUS_PER_RANK);
-   end
-
-   gToughnessArr[uniq_id] = real_ranks;
-end
-
-
 procedure COMBATTURN begin
    variable turn_status = get_sfall_arg;
    variable critter = get_sfall_arg;
@@ -5228,10 +5236,11 @@ procedure GAMEMODECHANGE begin
             call get_real_dude_traits_global_timer;
          end
       end
-      else
+      else begin
          call get_real_dude_traits;
+         call check_toughness_bonus(dude_obj, get_unique_id(dude_obj));
+      end
 
-      call check_toughness_bonus(dude_obj, get_unique_id(dude_obj));
       if desc_timer_is_up <= 0 then begin
          desc_timer_is_up = 1;
          call sync_faster_healing_global_timer in 0;
