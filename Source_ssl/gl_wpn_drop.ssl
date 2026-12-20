@@ -10,7 +10,9 @@
 #define reg_anim_animate_and_move(object, tile, animID, delay)                 sfall_func4("reg_anim_animate_and_move", object, tile, animID, delay)
 #define critter_anim_fid(objFid, animType, rot)       ((rot * 0x10000000) bwor ((animType * 0x10000) bwand 0xFF0000) bwor (objFid bwand 0xF00FFFF))
 #define _combat_turn_running read_int(0x51093C)
-#define critter_art_fid(critter_obj)   (get_object_data(critter_obj, OBJ_DATA_FID) bwand 0xFFFF0FFF)
+#define critter_art_fid(critter_obj)   (get_object_data(critter_obj, OBJ_DATA_FID) bwand 0xFFFF0FFF)// without weapon
+#define is_in_prone_anim(critter_anim)  ((critter_anim >= ANIM_fall_back andAlso critter_anim <= ANIM_fall_front_blood) orElse (critter_anim >= ANIM_fall_back_sf andAlso critter_anim <= ANIM_fall_front_blood_sf))
+
 #include "define_extra.h"
 #include "miscpid.h"
 #include "DEFINE.H"
@@ -34,81 +36,16 @@ variable WeaponDropOneHanderDivMult;
 variable DropAnyItem;
 variable DropProcActive;
 variable gTimerTarget;
-variable gTimerTarget1;
-variable gTimerTarget2;
-variable gTimerTarget3;
-variable gTimerTarget4;
-variable gTimerTarget5;
-variable gTimerTarget6;
-variable gTimerTarget7;
-variable gTimerTarget8;
-variable gTimerTarget9;
-variable gTimerTarget10;
-variable gTimerTarget11;
-variable gTimerTarget12;
-variable gTimerTarget13;
-variable gTimerTarget14;
+variable gTimerTarget_cur_anim = -3;
 variable check_fid_arr;
 variable real_dude_obj_last_active_hand;
 variable gDudeTurn;
-
-
-procedure add_timed_check_set_fid1 begin
-   gTimerTarget1 = 0;
-   add_global_timer_event(0, timed_check_set_fid);
-end
-procedure add_timed_check_set_fid2 begin
-   gTimerTarget2 = 0;
-   add_global_timer_event(0, timed_check_set_fid);
-end
-procedure add_timed_check_set_fid3 begin
-   gTimerTarget3 = 0;
-   add_global_timer_event(0, timed_check_set_fid);
-end
-procedure add_timed_check_set_fid4 begin
-   gTimerTarget4 = 0;
-   add_global_timer_event(0, timed_check_set_fid);
-end
-procedure add_timed_check_set_fid5 begin
-   gTimerTarget5 = 0;
-   add_global_timer_event(0, timed_check_set_fid);
-end
-procedure add_timed_check_set_fid6 begin
-   gTimerTarget7 = 0;
-   add_global_timer_event(0, timed_check_set_fid);
-end
-procedure add_timed_check_set_fid7 begin
-   gTimerTarget7 = 0;
-   add_global_timer_event(0, timed_check_set_fid);
-end
-procedure add_timed_check_set_fid8 begin
-   gTimerTarget8 = 0;
-   add_global_timer_event(0, timed_check_set_fid);
-end
-procedure add_timed_check_set_fid9 begin
-   gTimerTarget9 = 0;
-   add_global_timer_event(0, timed_check_set_fid);
-end
-procedure add_timed_check_set_fid10 begin
-   gTimerTarget10 = 0;
-   add_global_timer_event(0, timed_check_set_fid);
-end
-procedure add_timed_check_set_fid11 begin
-   gTimerTarget11 = 0;
-   add_global_timer_event(0, timed_check_set_fid);
-end
-procedure add_timed_check_set_fid12 begin
-   gTimerTarget12 = 0;
-   add_global_timer_event(0, timed_check_set_fid);
-end
-procedure add_timed_check_set_fid13 begin
-   gTimerTarget13 = 0;
-   add_global_timer_event(0, timed_check_set_fid);
-end
-procedure add_timed_check_set_fid14 begin
-   gTimerTarget7 = 0;
-   add_global_timer_event(0, timed_check_set_fid);
-end
+variable gSadArrayBase;
+variable sfall_ver_maj;
+variable ver_build;
+variable ver_minor;
+variable sfall_515;
+variable gIsExplosive;
 
 procedure add_timed_wpn_drop_ATTACK_END begin
    add_global_timer_event(0, timed_timed_wpn_drop_ATTACK_END);
@@ -118,175 +55,12 @@ procedure add_timed_wpn_drop begin
    add_global_timer_event(0, timed_wpn_drop);
 end
 
-procedure cancel_timed_check_set_fid begin
-   variable was_set;
-   variable fid;
-   variable no_wpn_fid;
-
-   cancel(add_timed_wpn_drop);
-
-   if (gTimerTarget1 != 0) then begin
-      fid = get_object_data(gTimerTarget1, OBJ_DATA_FID);
-      no_wpn_fid = critter_art_fid(gTimerTarget1);
-      if fid != no_wpn_fid then begin
-         was_set = 1;
-         set_object_data(gTimerTarget1, OBJ_DATA_FID, no_wpn_fid);
-      end
-      gTimerTarget1 = 0;
-      cancel(add_timed_check_set_fid1);
-   end
-
-   if (gTimerTarget2 != 0) then begin
-      fid = get_object_data(gTimerTarget2, OBJ_DATA_FID);
-      no_wpn_fid = critter_art_fid(gTimerTarget2);
-      if fid != no_wpn_fid then begin
-         was_set = 1;
-         set_object_data(gTimerTarget2, OBJ_DATA_FID, no_wpn_fid);
-      end
-      gTimerTarget2 = 0;
-      cancel(add_timed_check_set_fid2);
-   end
-
-   if (gTimerTarget3 != 0) then begin
-      fid = get_object_data(gTimerTarget3, OBJ_DATA_FID);
-      no_wpn_fid = critter_art_fid(gTimerTarget3);
-      if fid != no_wpn_fid then begin
-         was_set = 1;
-         set_object_data(gTimerTarget3, OBJ_DATA_FID, no_wpn_fid);
-      end
-      gTimerTarget3 = 0;
-      cancel(add_timed_check_set_fid3);
-   end
-
-   if (gTimerTarget4 != 0) then begin
-      fid = get_object_data(gTimerTarget4, OBJ_DATA_FID);
-      no_wpn_fid = critter_art_fid(gTimerTarget4);
-      if fid != no_wpn_fid then begin
-         was_set = 1;
-         set_object_data(gTimerTarget4, OBJ_DATA_FID, no_wpn_fid);
-      end
-      gTimerTarget4 = 0;
-      cancel(add_timed_check_set_fid4);
-   end
-
-   if (gTimerTarget5 != 0) then begin
-      fid = get_object_data(gTimerTarget5, OBJ_DATA_FID);
-      no_wpn_fid = critter_art_fid(gTimerTarget5);
-      if fid != no_wpn_fid then begin
-         was_set = 1;
-         set_object_data(gTimerTarget5, OBJ_DATA_FID, no_wpn_fid);
-      end
-      gTimerTarget5 = 0;
-      cancel(add_timed_check_set_fid5);
-   end
-
-   if (gTimerTarget6 != 0) then begin
-      fid = get_object_data(gTimerTarget6, OBJ_DATA_FID);
-      no_wpn_fid = critter_art_fid(gTimerTarget6);
-      if fid != no_wpn_fid then begin
-         was_set = 1;
-         set_object_data(gTimerTarget6, OBJ_DATA_FID, no_wpn_fid);
-      end
-      gTimerTarget6 = 0;
-      cancel(add_timed_check_set_fid6);
-   end
-
-   if (gTimerTarget7 != 0) then begin
-      fid = get_object_data(gTimerTarget7, OBJ_DATA_FID);
-      no_wpn_fid = critter_art_fid(gTimerTarget7);
-      if fid != no_wpn_fid then begin
-         was_set = 1;
-         set_object_data(gTimerTarget7, OBJ_DATA_FID, no_wpn_fid);
-      end
-      gTimerTarget7 = 0;
-      cancel(add_timed_check_set_fid7);
-   end
-
-   if (gTimerTarget8 != 0) then begin
-      fid = get_object_data(gTimerTarget8, OBJ_DATA_FID);
-      no_wpn_fid = critter_art_fid(gTimerTarget8);
-      if fid != no_wpn_fid then begin
-         was_set = 1;
-         set_object_data(gTimerTarget8, OBJ_DATA_FID, no_wpn_fid);
-      end
-      gTimerTarget8 = 0;
-      cancel(add_timed_check_set_fid8);
-   end
-
-   if (gTimerTarget9 != 0) then begin
-      fid = get_object_data(gTimerTarget9, OBJ_DATA_FID);
-      no_wpn_fid = critter_art_fid(gTimerTarget9);
-      if fid != no_wpn_fid then begin
-         was_set = 1;
-         set_object_data(gTimerTarget9, OBJ_DATA_FID, no_wpn_fid);
-      end
-      gTimerTarget9 = 0;
-      cancel(add_timed_check_set_fid9);
-   end
-
-   if (gTimerTarget10 != 0) then begin
-      fid = get_object_data(gTimerTarget10, OBJ_DATA_FID);
-      no_wpn_fid = critter_art_fid(gTimerTarget10);
-      if fid != no_wpn_fid then begin
-         was_set = 1;
-         set_object_data(gTimerTarget10, OBJ_DATA_FID, no_wpn_fid);
-      end
-      gTimerTarget10 = 0;
-      cancel(add_timed_check_set_fid10);
-   end
-
-   if (gTimerTarget11 != 0) then begin
-      fid = get_object_data(gTimerTarget11, OBJ_DATA_FID);
-      no_wpn_fid = critter_art_fid(gTimerTarget11);
-      if fid != no_wpn_fid then begin
-         was_set = 1;
-         set_object_data(gTimerTarget11, OBJ_DATA_FID, no_wpn_fid);
-      end
-      gTimerTarget11 = 0;
-      cancel(add_timed_check_set_fid11);
-   end
-
-   if (gTimerTarget12 != 0) then begin
-      fid = get_object_data(gTimerTarget12, OBJ_DATA_FID);
-      no_wpn_fid = critter_art_fid(gTimerTarget12);
-      if fid != no_wpn_fid then begin
-         was_set = 1;
-         set_object_data(gTimerTarget12, OBJ_DATA_FID, no_wpn_fid);
-      end
-      gTimerTarget12 = 0;
-      cancel(add_timed_check_set_fid12);
-   end
-
-   if (gTimerTarget13 != 0) then begin
-      fid = get_object_data(gTimerTarget13, OBJ_DATA_FID);
-      no_wpn_fid = critter_art_fid(gTimerTarget13);
-      if fid != no_wpn_fid then begin
-         was_set = 1;
-         set_object_data(gTimerTarget13, OBJ_DATA_FID, no_wpn_fid);
-      end
-      gTimerTarget13 = 0;
-      cancel(add_timed_check_set_fid13);
-   end
-
-   if (gTimerTarget14 != 0) then begin
-      fid = get_object_data(gTimerTarget14, OBJ_DATA_FID);
-      no_wpn_fid = critter_art_fid(gTimerTarget14);
-      if fid != no_wpn_fid then begin
-         was_set = 1;
-         set_object_data(gTimerTarget14, OBJ_DATA_FID, no_wpn_fid);
-      end
-      gTimerTarget14 = 0;
-      cancel(add_timed_check_set_fid14);
-   end
-
-   if was_set then
-      tile_refresh_display;
-end
-
 procedure clear_lvars begin
    DropProcActive = 0;
    gTimerTarget = 0;
-   call cancel_timed_check_set_fid;
+   gTimerTarget_cur_anim = -3;
+   gIsExplosive = 0;
+   cancel(add_timed_wpn_drop);
 end
 
 procedure check_set_fid begin
@@ -308,76 +82,64 @@ procedure check_set_fid begin
       tile_refresh_display;
 end
 
-procedure add_timed_check_set_fid(variable critter) begin
-   if (gTimerTarget1 == 0) then begin
-      gTimerTarget1 = critter;
-      call add_timed_check_set_fid1 when (art_anim(get_object_data(gTimerTarget1, OBJ_DATA_FID)) == 0);
-      return;
+procedure change_fid_in_anim(variable target, variable new_fid) begin
+   variable sad_size = 0xCA8;
+   variable max_sads = 127;
+   variable i;
+   variable sad;
+   variable sad_obj;
+   variable sad_base = gSadArrayBase;
+   for (i = 0; i < max_sads; i++) begin
+      sad = sad_base + i * sad_size;
+      sad_obj = read_int(sad + 0x04);
+         if (sad_obj == target) then begin
+            set_object_data(target, OBJ_DATA_FID, new_fid);
+            write_int(sad + 0x08, new_fid);
+         return 1;
+      end
    end
-   if (gTimerTarget2 == 0) then begin
-      gTimerTarget2 = critter;
-      call add_timed_check_set_fid2 when (art_anim(get_object_data(gTimerTarget2, OBJ_DATA_FID)) == 0);
-      return;
+   return 0;
+end
+
+procedure add_combat_flags(variable target, variable new_flags) begin
+   variable combat_attacker = get_object_data(combat_data, C_ATTACK_SOURCE);
+   variable combat_target = get_object_data(combat_data, C_ATTACK_TARGET);
+   variable extra_target;
+   variable next_num;
+   variable flags;
+   variable extra_target_num_max = 24; //6 * 4
+   if combat_target <= 0 then
+      return -1;
+
+   if target == combat_target then begin
+      flags = get_object_data(combat_data, C_ATTACK_FLAGS_TARGET);
+      if (flags bwand new_flags) != new_flags then begin
+         write_int(combat_data + C_ATTACK_FLAGS_TARGET, (flags bwor new_flags));
+      end
    end
-   if (gTimerTarget3 == 0) then begin
-      gTimerTarget3 = critter;
-      call add_timed_check_set_fid3 when (art_anim(get_object_data(gTimerTarget3, OBJ_DATA_FID)) == 0);
-      return;
+   else if target == combat_attacker then begin
+      flags = get_object_data(combat_data, C_ATTACK_FLAGS_SOURCE);
+      if (flags bwand new_flags) != new_flags then begin
+         write_int(combat_data + C_ATTACK_FLAGS_SOURCE, (flags bwor new_flags));
+      end
    end
-   if (gTimerTarget4 == 0) then begin
-      gTimerTarget4 = critter;
-      call add_timed_check_set_fid4 when (art_anim(get_object_data(gTimerTarget4, OBJ_DATA_FID)) == 0);
-      return;
-   end
-   if (gTimerTarget5 == 0) then begin
-      gTimerTarget5 = critter;
-      call add_timed_check_set_fid5 when (art_anim(get_object_data(gTimerTarget5, OBJ_DATA_FID)) == 0);
-      return;
-   end
-   if (gTimerTarget6 == 0) then begin
-      gTimerTarget6 = critter;
-      call add_timed_check_set_fid6 when (art_anim(get_object_data(gTimerTarget6, OBJ_DATA_FID)) == 0);
-      return;
-   end
-   if (gTimerTarget7 == 0) then begin
-      gTimerTarget7 = critter;
-      call add_timed_check_set_fid7 when (art_anim(get_object_data(gTimerTarget7, OBJ_DATA_FID)) == 0);
-      return;
-   end
-   if (gTimerTarget8 == 0) then begin
-      gTimerTarget8 = critter;
-      call add_timed_check_set_fid8 when (art_anim(get_object_data(gTimerTarget8, OBJ_DATA_FID)) == 0);
-      return;
-   end
-   if (gTimerTarget9 == 0) then begin
-      gTimerTarget9 = critter;
-      call add_timed_check_set_fid9 when (art_anim(get_object_data(gTimerTarget9, OBJ_DATA_FID)) == 0);
-      return;
-   end
-   if (gTimerTarget10 == 0) then begin
-      gTimerTarget10 = critter;
-      call add_timed_check_set_fid10 when (art_anim(get_object_data(gTimerTarget10, OBJ_DATA_FID)) == 0);
-      return;
-   end
-   if (gTimerTarget11 == 0) then begin
-      gTimerTarget11 = critter;
-      call add_timed_check_set_fid11 when (art_anim(get_object_data(gTimerTarget11, OBJ_DATA_FID)) == 0);
-      return;
-   end
-   if (gTimerTarget12 == 0) then begin
-      gTimerTarget12 = critter;
-      call add_timed_check_set_fid12 when (art_anim(get_object_data(gTimerTarget12, OBJ_DATA_FID)) == 0);
-      return;
-   end
-   if (gTimerTarget13 == 0) then begin
-      gTimerTarget13 = critter;
-      call add_timed_check_set_fid13 when (art_anim(get_object_data(gTimerTarget13, OBJ_DATA_FID)) == 0);
-      return;
-   end
-   if (gTimerTarget14 == 0) then begin
-      gTimerTarget14 = critter;
-      call add_timed_check_set_fid14 when (art_anim(get_object_data(gTimerTarget14, OBJ_DATA_FID)) == 0);
-      return;
+   else begin
+      for (next_num = 0; next_num < extra_target_num_max; next_num += 4) begin
+         extra_target = get_object_data(combat_data, (C_ATTACK_TARGET1 + next_num));
+         if extra_target <= 0 then
+            continue;
+
+         if extra_target == combat_target orElse extra_target == combat_attacker then
+            continue;
+
+         if target == extra_target then begin
+            flags = get_object_data(combat_data, (C_ATTACK_FLAGS_TARGET1 + next_num));
+            if (flags bwand new_flags) != new_flags then begin
+               write_int(combat_data + (C_ATTACK_FLAGS_TARGET1 + next_num), (flags bwor new_flags));
+            end
+            break;
+         end
+      end
    end
 end
 
@@ -389,14 +151,17 @@ procedure Drop_Weapons(variable target,variable hand) begin
    variable weapon_lh_flags_ext;
    variable tar_pid;
    variable tar_hex;
+   variable tar_elev;
    variable tar_critter_type;
    variable tar_critter_flags;
    variable dropped_hex;
-   variable blocking_obj;
+   variable blocking_obj_line;
+   variable blocking_obj_tile;
    variable count;
    variable max_count = 6;
    variable is_weapon;
-   //variable is_throwing_weapon = 1;
+   variable is_explosion = gIsExplosive;
+   variable explosion_rot;
    if target <= 0 then
       return;
 
@@ -412,40 +177,57 @@ procedure Drop_Weapons(variable target,variable hand) begin
    if (target == real_dude_obj andAlso real_dude_obj_last_active_hand == 1) orElse target != real_dude_obj then
       weapon = critter_inven_obj(target, INVEN_TYPE_RIGHT_HAND);
 
-   if weapon > 0 andAlso obj_item_subtype(weapon) != item_type_weapon andAlso DropAnyItem < 1 then
-      weapon = 0;
+   if weapon > 0 then begin
+      if obj_item_subtype(weapon) == item_type_weapon then
+         is_weapon = 1;
+      else if DropAnyItem < 1 then
+         weapon = 0;
+   end
+
    if weapon > 0 then begin
       if obj_item_subtype(weapon) == item_type_weapon then begin
          is_weapon = 1;
          weapon_pid = obj_pid(weapon);
          weapon_rh_flags_ext = get_proto_data(weapon_pid, PROTO_FLAG_EXT);
          weapon_anim = get_proto_data(weapon_pid, PROTO_WP_ANIM);
-         //if weapon_anim <= WPN_ANIM_NONE andAlso get_proto_data(weapon_pid, PROTO_WP_PROJ_PID) > 0 then
-            //is_throwing_weapon = 1;
-         //if not (weapon_anim > WPN_ANIM_NONE orElse is_throwing_weapon) then
-            //return; FLAG_LEFT_HAND
       end
       else
          is_weapon = 0;
 
       if (DropAnyItem > 0 andAlso hand == BODY_HIT_RIGHT_ARM) orElse (is_weapon > 0 andAlso weapon_anim >= WPN_ANIM_NONE andAlso ((hand == BODY_HIT_RIGHT_ARM) orElse ((weapon_rh_flags_ext bwand WEAPON_2HAND) andAlso (not(tar_critter_type == KILL_TYPE_super_mutant_kills andAlso (weapon_anim == WPN_ANIM_MINIGUN orElse weapon_anim == WPN_ANIM_ROCKET_LAUNCHER)))))) then begin
-         rm_obj_from_inven(target, weapon);
-         dropped_hex = tile_num_in_direction(tar_hex, random(0, 5), random(1, 2));
-         blocking_obj = obj_blocking_line(target, dropped_hex, BLOCKING_TYPE_SHOOT);
-         if blocking_obj andAlso obj_type(blocking_obj) == OBJ_TYPE_CRITTER then blocking_obj = 0;
-         while (tile_contains_obj_pid(dropped_hex, elevation(target), 33554499) != 0) or blocking_obj do begin
-            dropped_hex = tile_num_in_direction(tar_hex, random(0, 5), random(1, 2));
-            count += 1;
-            blocking_obj = obj_blocking_line(target, dropped_hex, BLOCKING_TYPE_BLOCK);
-            if blocking_obj andAlso obj_type(blocking_obj) == OBJ_TYPE_CRITTER then blocking_obj = 0;
-            if count > max_count then begin
-               dropped_hex = tar_hex;
-               break;
-            end
+         if change_fid_in_anim(target,critter_art_fid(target)) then begin
+            set_flags(weapon, get_flags(weapon) bwand bwnot(FLAG_WORN bwor FLAG_LEFT_HAND bwor FLAG_RIGHT_HAND));
          end
-         move_to(weapon, dropped_hex, elevation(target));
+         rm_obj_from_inven(target, weapon);
+
+         if is_explosion then begin
+            explosion_rot = rotation_to_tile(is_explosion, tar_hex) + 5;
+         end
+         count = 0;
+         tar_elev = elevation(target);
+         while count < max_count do begin
+            if is_explosion then begin
+               dropped_hex = tile_num_in_direction(tar_hex, (explosion_rot + random(0, 2)) % 6, random(1, 3));
+            end else begin
+               dropped_hex = tile_num_in_direction(tar_hex, random(0, 5), random(0, 2));
+            end
+            count += 1;
+            blocking_obj_line = obj_blocking_line(target, dropped_hex, BLOCKING_TYPE_BLOCK);
+            if blocking_obj_line == 0 orElse (blocking_obj_line andAlso obj_type(blocking_obj_line) == OBJ_TYPE_CRITTER) then begin
+               blocking_obj_tile = obj_blocking_tile(dropped_hex, tar_elev, BLOCKING_TYPE_BLOCK);
+
+               if blocking_obj_tile == 0 orElse (blocking_obj_tile andAlso obj_type(blocking_obj_tile) == OBJ_TYPE_CRITTER) then
+                  break;
+            end
+            dropped_hex = 0;
+         end
+
+         if dropped_hex == 0 then
+            dropped_hex = tar_hex;
+
+         move_to(weapon, dropped_hex, tar_elev);
          set_array(check_fid_arr, len_array(check_fid_arr), target);
-         call add_timed_check_set_fid(target);
+         call add_combat_flags(target, DAM_DROP);
          if target == dude_obj then
             intface_redraw;
       end
@@ -455,13 +237,12 @@ procedure Drop_Weapons(variable target,variable hand) begin
       if (target == real_dude_obj andAlso real_dude_obj_last_active_hand == 0) orElse target != real_dude_obj then
          weapon = critter_inven_obj(target, INVEN_TYPE_LEFT_HAND);
 
-      if weapon > 0 andAlso obj_item_subtype(weapon) == item_type_weapon then
-         is_weapon = 1;
-      else
-         is_weapon = 0;
-
-      if is_weapon < 0 andAlso DropAnyItem < 1 then
-         weapon = 0;
+      if weapon > 0 then begin
+         if obj_item_subtype(weapon) == item_type_weapon then
+            is_weapon = 1;
+         else if DropAnyItem < 1 then
+            weapon = 0;
+      end
 
       if weapon <= 0 then
          return;
@@ -470,29 +251,42 @@ procedure Drop_Weapons(variable target,variable hand) begin
          weapon_pid = obj_pid(weapon);
          weapon_lh_flags_ext = get_proto_data(weapon_pid, PROTO_FLAG_EXT);
          weapon_anim = get_proto_data(weapon_pid, PROTO_WP_ANIM);
-         //if weapon_anim <= WPN_ANIM_NONE andAlso get_proto_data(weapon_pid, PROTO_WP_PROJ_PID) > 0 then
-            //is_throwing_weapon = 1;
-         //if not (weapon_anim > WPN_ANIM_NONE orElse is_throwing_weapon) then
-            //return;
       end
+
       if (DropAnyItem > 0 andAlso hand == BODY_HIT_LEFT_ARM andAlso is_weapon <= 0) orElse (is_weapon > 0 andAlso weapon_anim >= WPN_ANIM_NONE andAlso ((hand == BODY_HIT_RIGHT_ARM andAlso target == dude_obj) orElse (hand == BODY_HIT_LEFT_ARM andAlso target != dude_obj) orElse (weapon_lh_flags_ext bwand WEAPON_2HAND))) then begin
-         rm_obj_from_inven(target, weapon);
-         dropped_hex = tile_num_in_direction(tar_hex, random(0, 5), random(1, 2));
-         blocking_obj = obj_blocking_line(target, dropped_hex, BLOCKING_TYPE_SHOOT);
-         if blocking_obj andAlso obj_type(blocking_obj) == OBJ_TYPE_CRITTER then blocking_obj = 0;
-         while (tile_contains_obj_pid(dropped_hex, elevation(target), 33554499) != 0) or blocking_obj do begin
-            dropped_hex = tile_num_in_direction(tar_hex, random(0, 5), random(1, 2));
-            count += 1;
-            blocking_obj = obj_blocking_line(target, dropped_hex, BLOCKING_TYPE_BLOCK);
-            if blocking_obj andAlso obj_type(blocking_obj) == OBJ_TYPE_CRITTER then blocking_obj = 0;
-            if count > max_count then begin
-               dropped_hex = tar_hex;
-               break;
-            end
+         if change_fid_in_anim(target,critter_art_fid(target)) then begin
+            set_flags(weapon, get_flags(weapon) bwand bwnot(FLAG_WORN bwor FLAG_LEFT_HAND bwor FLAG_RIGHT_HAND));
          end
-         move_to(weapon, dropped_hex, elevation(target));
+         rm_obj_from_inven(target, weapon);
+
+         if is_explosion then begin
+            explosion_rot = rotation_to_tile(is_explosion, tar_hex) + 5;
+         end
+         count = 0;
+         tar_elev = elevation(target);
+         while count < max_count do begin
+            if is_explosion then begin
+               dropped_hex = tile_num_in_direction(tar_hex, (explosion_rot + random(0, 2)) % 6, random(1, 3));
+            end else begin
+               dropped_hex = tile_num_in_direction(tar_hex, random(0, 5), random(0, 2));
+            end
+            count += 1;
+            blocking_obj_line = obj_blocking_line(target, dropped_hex, BLOCKING_TYPE_BLOCK);
+            if blocking_obj_line == 0 orElse (blocking_obj_line andAlso obj_type(blocking_obj_line) == OBJ_TYPE_CRITTER) then begin
+               blocking_obj_tile = obj_blocking_tile(dropped_hex, tar_elev, BLOCKING_TYPE_BLOCK);
+
+               if blocking_obj_tile == 0 orElse (blocking_obj_tile andAlso obj_type(blocking_obj_tile) == OBJ_TYPE_CRITTER) then
+                  break;
+            end
+            dropped_hex = 0;
+         end
+
+         if dropped_hex == 0 then
+            dropped_hex = tar_hex;
+
+         move_to(weapon, dropped_hex, tar_elev);
          set_array(check_fid_arr, len_array(check_fid_arr), target);
-         call add_timed_check_set_fid(target);
+         call add_combat_flags(target, DAM_DROP);
          if target == dude_obj then
             intface_redraw;
       end
@@ -645,11 +439,87 @@ procedure setup_wpn_drop begin
    end
 end
 
+
+procedure get_attack_anim(variable weapon,variable attack_type) begin
+   variable attack_anim;
+   variable attack_anim_arr;
+   variable index;
+   if attack_type >= ATKTYPE_LWEP_RELOAD andAlso attack_type <= ATKTYPE_RWEP_RELOAD then begin
+      return -1;
+   end
+   //kick
+   if attack_type == ATKTYPE_KICK orElse (attack_type >= ATKTYPE_STRONGKICK andAlso attack_type <= ATKTYPE_PIERCINGKICK) then begin
+      return ANIM_kick_leg;
+   end
+   //punch
+   if weapon <= 0 then begin
+      return ANIM_throw_punch;
+   end
+   attack_anim_arr = [ANIM_stand, ANIM_throw_punch, ANIM_kick_leg, ANIM_swing_anim, ANIM_thrust_anim, ANIM_throw_anim, ANIM_fire_single, ANIM_fire_burst, ANIM_fire_continuous];
+   if attack_type == ATKTYPE_LWEP1 OrElse attack_type == ATKTYPE_RWEP1 then begin
+      index = get_proto_data(obj_pid(weapon), PROTO_FLAG_EXT) bwand 0x0000000F;
+   end
+   else begin
+      index = (get_proto_data(obj_pid(weapon), PROTO_FLAG_EXT) bwand 0x000000F0) / 16;
+   end
+   attack_anim = attack_anim_arr[index];
+   return attack_anim;
+end
+
+procedure weapon_is_grenade(variable weapon,variable attack_type) begin
+   variable attack_anim;
+   variable dmg_type;
+   variable is_grenade;
+   variable wpn_pid;
+   if weapon <= 0 orElse attack_type < ATKTYPE_LWEP1 orElse obj_item_subtype(weapon) != item_type_weapon then begin
+      return -1;
+   end
+
+   wpn_pid = obj_pid(weapon);
+   dmg_type = get_proto_data(wpn_pid, PROTO_WP_DMG_TYPE);
+   if dmg_type == DMG_explosion orElse dmg_type ==  DMG_plasma orElse dmg_type == DMG_emp orElse wpn_pid == PID_MOLOTOV_COCKTAIL then begin
+      attack_anim = get_attack_anim(weapon, attack_type);
+      if attack_anim == ANIM_throw_anim then
+         is_grenade = 1;
+   end
+
+   return is_grenade;
+end
+
+procedure active_item_can_be_dropped(variable target) begin
+   variable cur_hand;
+   variable cur_item;
+   if target <= 0 then
+      return 0;
+
+   if get_proto_data(obj_pid(target), PROTO_CR_FLAGS) bwand CFLG_NODROP then
+      return 0;
+
+   if target == dude_obj andAlso active_hand == 0 then begin
+      cur_hand = INVEN_TYPE_LEFT_HAND;
+   end
+   else
+      cur_hand = INVEN_TYPE_RIGHT_HAND;
+
+   cur_item = critter_inven_obj(target, cur_hand);
+   if cur_item <= 0 then
+      return 0;
+
+   if DropAnyItem > 0 then
+      return 1;
+
+   if obj_item_subtype(cur_item) != item_type_weapon then
+      return 0;
+
+   return 1;
+end
+
 procedure COMBATDAMAGE begin
    variable target = get_sfall_arg;
    variable attacker = get_sfall_arg;
    variable dmgtotar = get_sfall_arg;
    variable dmgtoatkr = get_sfall_arg;
+   variable target_flags = get_sfall_arg;
    variable weapon = get_sfall_arg_at(6);
    variable attack_type = get_sfall_arg_at(11);
    variable attack_anim;
@@ -674,6 +544,7 @@ procedure COMBATDAMAGE begin
    variable wpn_drop_chance;
    variable cur_frm;
    variable wpn_proj_pid;
+   variable is_grenade;
    if (attacker != dude_obj andAlso actual_target > 0) orElse (attacker == dude_obj) then begin
       actual_attack = 1;
    end
@@ -687,6 +558,7 @@ procedure COMBATDAMAGE begin
       if weapon > 0 then begin
          wpnpid = obj_pid(weapon);
          wpn_dmg_type = get_proto_data(wpnpid, PROTO_WP_DMG_TYPE);
+         is_grenade = weapon_is_grenade(weapon, attack_type);
       end
       if target then begin
          target_type = obj_type(target);
@@ -696,6 +568,7 @@ procedure COMBATDAMAGE begin
          else
             critter_type = -1;
       end
+
    //chance to cripple limbs with explosion
       if CrippleMod > 0 then begin // mod activation
          if target_in_party or target == dude_obj then begin
@@ -831,11 +704,26 @@ procedure COMBATDAMAGE begin
       end
    end
 
+   if critter_type >= 0 then begin
+      if target_flags bwand DAM_DROP then begin
+         if active_item_can_be_dropped(target) == 0 then begin
+            target_flags = target_flags bwand bwnot(DAM_DROP);
+            set_sfall_return(dmgtotar);
+            //set_sfall_arg(2, damage_to_target);
+            set_sfall_return(dmgtoatkr);
+            //set_sfall_arg(3, damage_to_attacker);
+            set_sfall_return(target_flags);
+            set_sfall_arg(4, target_flags);
+         end
+      end
+   end
+
    cur_frm = art_anim(get_object_data(target, OBJ_DATA_FID));
-   if DropProcActive <= 0 orElse (target_type == OBJ_TYPE_CRITTER andAlso cur_frm == 0 andAlso DropProcActive < 2) then begin
-      if cur_frm == 0 andAlso target_type == OBJ_TYPE_CRITTER then begin
+   if DropProcActive <= 0 orElse (target_type == OBJ_TYPE_CRITTER andAlso not(is_in_prone_anim(cur_frm)) andAlso DropProcActive < 2) then begin
+      if not(is_in_prone_anim(cur_frm)) andAlso target_type == OBJ_TYPE_CRITTER then begin
          gTimerTarget = target;
-         call add_timed_wpn_drop when ((gTimerTarget != 0 andAlso art_anim(get_object_data(gTimerTarget, OBJ_DATA_FID)) != 0));
+         gTimerTarget_cur_anim = cur_frm;
+         call add_timed_wpn_drop when ((gTimerTarget != 0 andAlso (art_anim(get_object_data(gTimerTarget, OBJ_DATA_FID)) != gTimerTarget_cur_anim)));
          if DropProcActive <= 0 then
             call add_timed_wpn_drop_ATTACK_END when _combat_turn_running <= 0;
          DropProcActive = 2;
@@ -844,6 +732,10 @@ procedure COMBATDAMAGE begin
          DropProcActive = 1;
          call add_timed_wpn_drop_ATTACK_END when _combat_turn_running <= 0;
       end
+   end
+
+   if wpn_dmg_type == DMG_explosion orElse is_grenade > 0 then begin
+      gIsExplosive = tile_num(actual_target);
    end
 end
 
@@ -900,10 +792,76 @@ procedure COMBATTURN begin
    end
 end
 
+// Huge thanks to the free Gemini AI from Google Search (and its developers)
+// for helping write this procedure. No more manually hunting for the sad array base in every new sfall 5+ version!
+procedure get_sad_array_base begin
+   variable addr;
+   variable end_addr;
+   variable offset;
+   variable sad_ptr_addr;
+
+   if gSadArrayBase != 0 then begin
+      return gSadArrayBase;
+   end
+
+   // 2. Branch for sfall 5.1.6 and newer (check the MZ header of ddraw.dll at base 0x10000000).
+   // If AllowUnsafeScripting=0, read_short returns 0 and the condition safely fails.
+   if (sfall_ver_major >= 5 and (read_short(0x10000000) bwand 0xFFFF) == 0x5A4D) then begin
+      addr = 0x10020000;
+      end_addr = 0x10080000;
+
+      while (addr < end_addr) do begin
+         // Look for: mov eax, [SAD_ARRAY] (0xA1) ... add eax, 20h (83 C0 20 after 8 bytes)
+         if ((read_byte(addr) bwand 0xFF) == 0xA1 and
+             (read_byte(addr + 8) bwand 0xFF) == 0x83 and
+             (read_byte(addr + 9) bwand 0xFF) == 0xC0 and
+             (read_byte(addr + 10) bwand 0xFF) == 0x20) then begin
+
+            // Sanity check: the loop step add eax, 0CA8h (05 A8 0C 00 00) is nearby
+            offset = 18;
+            while (offset <= 32) do begin
+               if ((read_byte(addr + offset) bwand 0xFF) == 0x05 and
+                   read_int(addr + offset + 1) == 0x00000CA8) then begin
+                  sad_ptr_addr = read_int(addr + 1);
+                  break;
+               end
+               offset += 1;
+            end
+
+            if (sad_ptr_addr != 0) then break;
+         end
+         addr += 1;
+      end
+
+      if (sad_ptr_addr != 0) then begin
+         gSadArrayBase = read_int(sad_ptr_addr);
+         return gSadArrayBase;
+      end
+   end
+
+   // 3. Fallback for sfall 4 (read the pointer from the patched instruction in fallout2.exe)
+   // 0x416EBC: mov ecx, offset _sad (B9 14 00 53 00) -> read the operand at +1 (0x416EBD)
+   if ((read_short(0x400000) bwand 0xFFFF) == 0x5A4D andAlso (read_byte(0x416EBC) bwand 0xFF) == 0xB9) then begin
+      gSadArrayBase = read_int(0x416EBD);
+      return gSadArrayBase;
+   end
+
+   return 0;
+end
+
 procedure start begin
    if game_loaded then begin
       variable MissMod = get_ini_setting("mods\\F2MechanicsMiniRework.ini|MAIN|MissToHit");
       if MissMod > 0 then begin
+         sfall_ver_maj = sfall_ver_major;
+         if sfall_ver_maj >= 5 then begin
+            if sfall_ver_maj > 5 orElse ver_minor > 1 orElse (ver_minor == 1 andAlso ver_build >= 5) then begin
+               sfall_515 = 1;
+            end
+            unsafe_script;
+         end
+         gSadArrayBase = get_sad_array_base;
+
          WpnDropCrit = get_ini_setting("mods\\F2MechanicsMiniRework.ini|Miss|WeaponDropCriticalChance");
          WpnDropNonCrit = get_ini_setting("mods\\F2MechanicsMiniRework.ini|Miss|WeaponDropNonCriticalChance");
          CrippleMod = get_ini_setting("mods\\F2MechanicsMiniRework.ini|MAIN|CripplingExplosions");

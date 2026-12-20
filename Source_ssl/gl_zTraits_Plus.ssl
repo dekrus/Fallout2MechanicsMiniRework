@@ -2234,15 +2234,26 @@ procedure get_real_dude_traits begin
             if sfall_508 <= 0 andAlso bloody_mess_player_death_changed <= 0 then begin
                write_byte(0x410700, 0x31);
                write_byte(0x410701, 0xC0);
+               write_short(0x41070E, 0x9090);
                bloody_mess_player_death_changed = 1;
             end
          end else begin
             if bloody_mess_player_death_changed > 0 then begin
                write_byte(0x410700, 0x75);
                write_byte(0x410701, 0x16);
+               write_short(0x41070E, 0x0874);
                bloody_mess_player_death_changed = 0;
             end
             bloody_mess = 0;
+         end
+      end
+      else if bloody_mess >= 2 then begin
+         // allow bloody mess to affect player death and be always active
+         if sfall_508 <= 0 andAlso bloody_mess_player_death_changed <= 0 then begin
+            write_byte(0x410700, 0x31);
+            write_byte(0x410701, 0xC0);
+            write_short(0x41070E, 0x9090);
+            bloody_mess_player_death_changed = 1;
          end
       end
 

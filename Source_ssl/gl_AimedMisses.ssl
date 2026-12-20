@@ -51,7 +51,7 @@ variable thrusthit;
 variable missed;
 variable newtarget;
 variable burst;
-variable grenade;
+variable gIsGrenade;
 variable pyro_bonus;
 variable new_random_target_array;
 variable remainder;
@@ -62,7 +62,7 @@ variable one_tme_call;
 variable sfall_510;
 variable gEyeHitMod;
 variable gHeadHitMod;
-//variable gDifficultAiming;
+variable gKnockbackHackActive;
 
 inline procedure destroy_pseudo_target begin
    if target_dummy > 0 then begin
@@ -532,6 +532,52 @@ procedure TOHIT begin
    end
 end
 
+// show_damage_extras_ (0x410FEC)
+// Knock back targets away from the explosion epicenter instead of the attacker's tile (also fixes "hit from front" animations for explosions from back)
+procedure enable_explosion_knockback_fix begin
+   if sfall_510 > 0 orElse gKnockbackHackActive > 0 then
+      return;
+
+   write_int(0x411019, 0x8B5025EB);
+   write_int(0x41101D, 0x422B4056);
+   write_int(0x411021, 0xF7027D1C);
+   write_int(0x411025, 0x85DB31D8);
+   write_int(0x411029, 0x830B74C0);
+   write_int(0x41102D, 0x067401F8);
+   write_int(0x411031, 0x7405F883);
+   write_int(0x411035, 0x968B4301);
+   write_int(0x411039, 0x000000A0);
+   write_int(0x41103C, 0x903AEB00);
+   write_int(0x411065, 0x8B24478B);
+   write_int(0x411069, 0x90900452);
+   write_int(0x411072, 0x9090A7EB);
+   write_int(0x411075, 0x90909090);
+
+   gKnockbackHackActive = 1;
+end
+
+procedure disable_explosion_knockback_fix begin
+   if gKnockbackHackActive <= 0 then
+      return;
+
+   write_int(0x411019, 0x4A8B078B);
+   write_int(0x41101D, 0x1C408B1C);
+   write_int(0x411021, 0xC085C12B);
+   write_int(0x411025, 0xD8F7027D);
+   write_int(0x411029, 0x0A74C085);
+   write_int(0x41102D, 0x057401F8);
+   write_int(0x411031, 0x7505F883);
+   write_int(0x411035, 0xEBDB3104);
+   write_int(0x411039, 0x0001BB05);
+   write_int(0x41103C, 0x00000001);
+   write_int(0x411065, 0x528B078B);
+   write_int(0x411069, 0x04408B04);
+   write_int(0x411072, 0x00968B50);
+   write_int(0x411075, 0x000000A0);
+
+   gKnockbackHackActive = 0;
+end
+
 procedure COMBATDAMAGE begin
    variable target = get_sfall_arg;
    variable attacker = get_sfall_arg;
@@ -573,6 +619,12 @@ procedure COMBATDAMAGE begin
       if weapon > 0 then begin
          wpn_dmg_type = metarule(METARULE_W_DAMAGE_TYPE, weapon);
          wpnpid = obj_pid(weapon);
+         if gIsGrenade orElse wpn_dmg_type == DMG_explosion then begin
+            if sfall_510 <= 0 andAlso gKnockbackHackActive <= 0 then begin
+               call enable_explosion_knockback_fix;
+               call disable_explosion_knockback_fix in 0;
+            end
+         end
       end
       target_type = obj_type(target);
       //swingThrust
@@ -1202,7 +1254,7 @@ procedure AFTERHITROLL begin
 
    one_tme_call = 1;
    burst = 0;
-   grenade = 0;
+   gIsGrenade = 0;
    if MissMod > 0 orElse SwingThrustTweak > 0 then begin
       dmg_type = 0;
       newtarget = 0;
@@ -1251,7 +1303,7 @@ procedure AFTERHITROLL begin
             burst = 1;
          end
          else if  weapon_attack_anim == ANIM_throw_anim andAlso (wpn_dmg_type == DMG_explosion orElse wpn_dmg_type ==  DMG_plasma orElse wpn_dmg_type == DMG_emp orElse weapon_pid == PID_MOLOTOV_COCKTAIL) then begin
-            grenade = 1;
+            gIsGrenade = 1;
          end
       end
       else begin
@@ -1503,7 +1555,7 @@ procedure AFTERHITROLL begin
 
 // All critters types
        // chance to convert uncalled_body hit to random aimed hit for all critters if mod is activated
-      if (BodyRndHit == 1 orElse (attacker != dude_obj andAlso BodyRndHit == 2)) andAlso wpn_dmg_type != DMG_explosion andAlso bpart == BODY_UNCALLED andAlso burst == 0 andAlso grenade == 0 andAlso hitmiss > MISS then begin
+      if (BodyRndHit == 1 orElse (attacker != dude_obj andAlso BodyRndHit == 2)) andAlso wpn_dmg_type != DMG_explosion andAlso bpart == BODY_UNCALLED andAlso burst == 0 andAlso gIsGrenade == 0 andAlso hitmiss > MISS then begin
          attacker_team = has_trait(TRAIT_OBJECT, attacker, OBJECT_TEAM_NUM);
          //for attackers with small FRM (ant,mantis,small radscorp e.t.) lower chance to hit head/eyes, more chance to hit legs
          if short_crit(attacker, critter_kill_type(attacker)) then begin
