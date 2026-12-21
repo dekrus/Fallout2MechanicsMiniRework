@@ -400,6 +400,7 @@ variable gCombatDataArray;
 variable gCombatReportWasSet;
 variable gToughnessCount;
 variable gToughnessArr;
+variable gSfall5BloodyMessAddr;
 
 
 procedure weapon_is_two_handed(variable weapon) begin
@@ -2142,6 +2143,52 @@ procedure sfall_4_unset_unarmed_dmg_bytes begin
    write_byte(0x47253A, 0x75);
 end
 
+procedure get_sfall5_bloody_mess_find_addr begin
+   variable addr;
+   variable end_addr;
+
+   if gSfall5BloodyMessAddr then
+      return gSfall5BloodyMessAddr;
+
+   if ((read_byte(0x10000000) bwand 0xFF) != 0x4D orElse (read_byte(0x10000001) bwand 0xFF) != 0x5A) then begin
+      gSfall5BloodyMessAddr = 0;
+      return 0;
+   end
+
+   addr = 0x10040000;
+   end_addr = 0x10065000;
+
+   while (addr < end_addr) do begin
+      if ((read_byte(addr) bwand 0xFF) == 0x32 andAlso
+          (read_byte(addr + 1) bwand 0xFF) == 0xC9 andAlso
+          (read_byte(addr + 2) bwand 0xFF) == 0x3B andAlso
+          (read_byte(addr + 3) bwand 0xFF) == 0x30 andAlso
+          (read_byte(addr + 4) bwand 0xFF) == 0x75 andAlso
+          (read_byte(addr + 5) bwand 0xFF) == 0x33 andAlso
+          (read_byte(addr + 6) bwand 0xFF) == 0x38 andAlso
+          (read_byte(addr + 7) bwand 0xFF) == 0x0D) then begin
+         gSfall5BloodyMessAddr = addr;
+         return addr;
+      end
+      addr += 1;
+   end
+
+   gSfall5BloodyMessAddr = 0;
+   return 0;
+end
+
+procedure set_sfall5_bloody_mess(variable enable) begin
+   if gSfall5BloodyMessAddr then begin
+      if enable > 0 then begin
+         write_int(gSfall5BloodyMessAddr, 0x35EB01B1);
+      end
+      else begin
+         write_int(gSfall5BloodyMessAddr, 0x303BC932);
+      end
+   end
+end
+
+
 procedure get_real_dude_traits begin
    variable trait_1 = read_int(0x66BE40);
    variable trait_2 = read_int(0x66BE44);
@@ -2231,17 +2278,27 @@ procedure get_real_dude_traits begin
          if (trait_1 == TRAIT_bloody_mess) orElse (trait_2 == TRAIT_bloody_mess) then begin
             bloody_mess = 1;
             // allow bloody mess to affect player death
-            if sfall_508 <= 0 andAlso bloody_mess_player_death_changed <= 0 then begin
-               write_byte(0x410700, 0x31);
-               write_byte(0x410701, 0xC0);
-               write_short(0x41070E, 0x9090);
+            if bloody_mess_player_death_changed <= 0 then begin
+               if sfall_508 <= 0 then begin
+                  write_byte(0x410700, 0x31);
+                  write_byte(0x410701, 0xC0);
+                  write_short(0x41070E, 0x9090);
+               end
+               else begin
+                   call set_sfall5_bloody_mess(true);
+               end
                bloody_mess_player_death_changed = 1;
             end
          end else begin
             if bloody_mess_player_death_changed > 0 then begin
-               write_byte(0x410700, 0x75);
-               write_byte(0x410701, 0x16);
-               write_short(0x41070E, 0x0874);
+               if sfall_508 <= 0 then begin
+                  write_byte(0x410700, 0x31);
+                  write_byte(0x410701, 0xC0);
+                  write_short(0x41070E, 0x9090);
+               end
+               else begin
+                   call set_sfall5_bloody_mess(false);
+               end
                bloody_mess_player_death_changed = 0;
             end
             bloody_mess = 0;
@@ -2249,10 +2306,15 @@ procedure get_real_dude_traits begin
       end
       else if bloody_mess >= 2 then begin
          // allow bloody mess to affect player death and be always active
-         if sfall_508 <= 0 andAlso bloody_mess_player_death_changed <= 0 then begin
-            write_byte(0x410700, 0x31);
-            write_byte(0x410701, 0xC0);
-            write_short(0x41070E, 0x9090);
+         if bloody_mess_player_death_changed <= 0 then begin
+            if sfall_508 <= 0 then begin
+               write_byte(0x410700, 0x31);
+               write_byte(0x410701, 0xC0);
+               write_short(0x41070E, 0x9090);
+            end
+            else begin
+                call set_sfall5_bloody_mess(true);
+            end
             bloody_mess_player_death_changed = 1;
          end
       end
@@ -4936,6 +4998,9 @@ procedure set_dude_traits_from_ini begin
    if bloody_mess <= 0 then begin
       set_array(disabled_traits_arr, TRAIT_bloody_mess, (TRAIT_bloody_mess + 1));
       bloody_mess = -1;
+   end
+   else if bloody_mess >= 2 then begin
+      gSfall5BloodyMessAddr = get_sfall5_bloody_mess_find_addr;
    end
 
    jinxed = get_ini_setting("mods\\F2MechanicsMiniRework.ini|TraitsPlus|Jinxed");
