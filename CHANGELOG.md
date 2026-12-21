@@ -1,4 +1,4 @@
-## Work in Progress Version
+## Latest Version 2.0.5
 - Changed the script code (gl_yzSecondaryAttackMod, gl_zRegPoisMod, gl_MedToolsMod) so it doesn't break the animation registration order in combat (the "real-time combat" bug).
 ### Secondary Attack Mod
 - Fixed NPC highlighting turning off when aiming in combat if you switch the weapon's secondary attack mode with the mouse while having the Fast Shot trait.
@@ -11,7 +11,7 @@
 - Added: When attacking with grenades and explosive weapons, targets are now knocked back away from the explosion epicenter instead of the attacker.
 - Fixed a animation bug when disarming a target where the target still appeared to be holding the weapon for 1 frame right after the damage.
 
-## Latest Version 2.0.4.3
+## Version 2.0.4.3
 ### Secondary Attack Mod
 - Fixed: a real aimed shot could be performed with the Fast Shot trait when switching hands between two different weapons that both have an available and selected alternate fire mode, with AllowFastShot enabled.
 

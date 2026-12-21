@@ -357,12 +357,16 @@ Damage from grenades (including plasma grenades and EMP damage for robots), gren
 
 ### Misses
 Changes how misses work in a more "logical" way.
+- Fixes explosion knockback direction during combat: in the vanilla game, targets are knocked back away from the attacker rather than the explosion epicenter-meaning an explosion behind a target would absurdly knock them toward the blast instead of away from it. Now targets properly scatter outward from the blast in all directions.
 - Expands the area for hitting a random target in the path of a bullet/throwing weapon *(the miss cone width decreases as skill level increases)*
 - To hit the eyes or groin, the target must now be facing you - you can no longer hit the eyes by shooting the back of the head. Successful aimed shots to the eyes while the target isn't facing the attacker become headshots; the same applies if the target is lying face down. Instead of the groin, shots and melee hits from behind will hit the torso or one of the legs.
 	- The position of body parts (and accordingly, the possibility of hitting them) changes depending on the target's animation (if they lie face up or down, on their side, etc.)
 - Missed aimed attacks now have a small chance to hit an adjacent body part.
 
-*Example:* Purple highlights show potential alternate targets if the shot misses the initial target (crosshair) — this is for visualization only and does not appear in-game.
+<img src="images/expl_fix.gif" width="400"> <img src="images/expl_orig.gif" width="400"> 
+Left: Modded explosion knockback (targets fly away from the explosion epicenter). Right: Vanilla explosion knockback (targets fly away from the attacker).
+
+*Example:* Purple highlights show potential alternate targets if the shot misses the initial target (crosshair) - this is for visualization only and does not appear in-game.
 ![Misses](images/Misstohit.jpg)
 
 #### Random Bodypart Hit
