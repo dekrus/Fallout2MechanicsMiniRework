@@ -63,6 +63,9 @@ variable sfall_510;
 variable gEyeHitMod;
 variable gHeadHitMod;
 variable gKnockbackHackActive;
+variable gSfall5ExtrasPatchAddr;
+variable gSfall5PatchType;
+variable gSfallVerMajor;
 
 inline procedure destroy_pseudo_target begin
    if target_dummy > 0 then begin
@@ -535,9 +538,36 @@ end
 // show_damage_extras_ (0x410FEC)
 // Knock back targets away from the explosion epicenter instead of the attacker's tile (also fixes "hit from front" animations for explosions from back)
 procedure enable_explosion_knockback_fix begin
-   if sfall_510 > 0 orElse gKnockbackHackActive > 0 then
+   if gKnockbackHackActive > 0 then
       return;
 
+   if gSfallVerMajor >= 5 then begin
+      if gSfall5ExtrasPatchAddr then begin
+         variable patch_addr = gSfall5ExtrasPatchAddr;
+         if gSfall5PatchType == 1 then begin
+            write_int(patch_addr, 0x90244B8B);
+            write_byte(patch_addr + 4, 0x90);
+            write_byte(patch_addr + 16,0x90);
+            write_byte(patch_addr + 17,0x90);
+            write_byte(patch_addr + 18, 0x90);
+            gKnockbackHackActive = 1;
+         end
+         else if gSfall5PatchType == 2 then begin
+            write_int(patch_addr, 0x8B244E8B);
+            write_int(patch_addr + 4, 0x8BF88B36);
+            write_byte(patch_addr + 8, 0x6C);
+            write_byte(patch_addr + 9, 0x24);
+            write_byte(patch_addr + 10, 0x18);
+            write_byte(patch_addr + 21, 0x90);
+            write_byte(patch_addr + 22, 0x90);
+            write_byte(patch_addr + 23, 0x90);
+            gKnockbackHackActive = 1;
+         end
+      end
+      return;
+   end
+
+   //sfall 4
    write_int(0x411019, 0x8B5025EB);
    write_int(0x41101D, 0x422B4056);
    write_int(0x411021, 0xF7027D1C);
@@ -552,7 +582,6 @@ procedure enable_explosion_knockback_fix begin
    write_int(0x411069, 0x90900452);
    write_int(0x411072, 0x9090A7EB);
    write_int(0x411075, 0x90909090);
-
    gKnockbackHackActive = 1;
 end
 
@@ -560,6 +589,33 @@ procedure disable_explosion_knockback_fix begin
    if gKnockbackHackActive <= 0 then
       return;
 
+   if gSfallVerMajor >= 5 then begin
+      if gSfall5ExtrasPatchAddr then begin
+         variable patch_addr = gSfall5ExtrasPatchAddr;
+
+         if gSfall5PatchType == 1 then begin
+            write_int(patch_addr, 0x488B038B);
+            write_byte(patch_addr + 4, 0x04);
+            write_byte(patch_addr + 16, 0x8B);
+            write_byte(patch_addr + 17, 0x41);
+            write_byte(patch_addr + 18, 0x1C);
+         end
+         else if gSfall5PatchType == 2 then begin
+            write_int(patch_addr, 0xF88B368B);
+            write_int(patch_addr + 4, 0x18246C8B);
+            write_byte(patch_addr + 8, 0x8B);
+            write_byte(patch_addr + 9, 0x4E);
+            write_byte(patch_addr + 10, 0x04);
+            write_byte(patch_addr + 21, 0x8B);
+            write_byte(patch_addr + 22, 0x46);
+            write_byte(patch_addr + 23, 0x1C);
+         end
+      end
+      gKnockbackHackActive = 0;
+      return;
+   end
+
+   // sfall 4
    write_int(0x411019, 0x4A8B078B);
    write_int(0x41101D, 0x1C408B1C);
    write_int(0x411021, 0xC085C12B);
@@ -577,7 +633,6 @@ procedure disable_explosion_knockback_fix begin
 
    gKnockbackHackActive = 0;
 end
-
 procedure COMBATDAMAGE begin
    variable target = get_sfall_arg;
    variable attacker = get_sfall_arg;
@@ -620,7 +675,7 @@ procedure COMBATDAMAGE begin
          wpn_dmg_type = metarule(METARULE_W_DAMAGE_TYPE, weapon);
          wpnpid = obj_pid(weapon);
          if gIsGrenade orElse wpn_dmg_type == DMG_explosion then begin
-            if sfall_510 <= 0 andAlso gKnockbackHackActive <= 0 then begin
+            if gKnockbackHackActive <= 0 then begin
                call enable_explosion_knockback_fix;
                call disable_explosion_knockback_fix in 0;
             end
@@ -1841,8 +1896,49 @@ procedure AFTERHITROLL begin
    missed = get_sfall_arg_at(0);
 end
 
+// AI-written procedure to find the address where to apply the patch and determine the patch type
+procedure get_sfall5_extras_patch_addr begin
+   variable addr;
+   variable end_addr;
+
+   if gSfall5ExtrasPatchAddr then
+      return gSfall5ExtrasPatchAddr;
+
+   // ddraw.dll (0x10000000 -> "MZ")
+   if ((read_byte(0x10000000) bwand 0xFF) != 0x4D orElse (read_byte(0x10000001) bwand 0xFF) != 0x5A) then
+      return 0;
+
+   addr = 0x10040000;
+   end_addr = 0x10065000;
+
+   while (addr < end_addr) do begin
+      if ((read_byte(addr) bwand 0xFF) == 0x8B) then begin
+         // 1 (sfall 5.1.5 / 5.1.7.1+): 8B 03 8B 48 04 E8 ... +16: 8B 41 1C 2B
+         if (read_int(addr) == 0x488B038B andAlso
+             (read_byte(addr + 4) bwand 0xFF) == 0x04 andAlso
+             (read_byte(addr + 5) bwand 0xFF) == 0xE8 andAlso
+             read_int(addr + 16) == 0x2B1C418B) then begin
+            gSfall5ExtrasPatchAddr = addr;
+            gSfall5PatchType = 1;
+            return addr;
+         end
+
+         // 2 (sfall 5.1.6.1): 8B 36 8B F8 | 8B 6C 24 18 | 8B 4E ... +21: 8B 46 1C 2B
+         if (read_int(addr) == 0xF88B368B andAlso
+             read_int(addr + 4) == 0x18246C8B andAlso
+             read_int(addr + 21) == 0x2B1C468B) then begin
+            gSfall5ExtrasPatchAddr = addr;
+            gSfall5PatchType = 2;
+            return addr;
+         end
+      end
+      addr += 1;
+   end
+
+   return 0;
+end
+
 procedure start begin
-   variable sfall_ver_maj;
    variable ver_minor;
    variable ver_build;
    if game_loaded then begin
@@ -1865,16 +1961,17 @@ procedure start begin
             if get_bodypart_hit_modifier(BODY_HIT_EYES) > BODY_HIT_EYES_NEW_MOD then
                set_bodypart_hit_modifier(BODY_HIT_EYES, BODY_HIT_EYES_NEW_MOD);
          end
-         sfall_ver_maj = sfall_ver_major;
+         gSfallVerMajor = sfall_ver_major;
          ver_minor = sfall_ver_minor;
          ver_build = sfall_ver_build;
-         if sfall_ver_maj >= 5 then begin
-            if ver_build >= 8 orElse sfall_ver_maj > 5 orElse ver_minor > 0 then begin
+         if gSfallVerMajor >= 5 then begin
+            if ver_build >= 8 orElse gSfallVerMajor > 5 orElse ver_minor > 0 then begin
                if ver_minor > 0 then begin
                   sfall_510 = 1;
                   unsafe_script;
                end
             end
+            gSfall5ExtrasPatchAddr = get_sfall5_extras_patch_addr;
          end
          new_random_target_array = create_array_map;
          register_hook_proc_spec(HOOK_COMBATDAMAGE, COMBATDAMAGE);

@@ -8,7 +8,7 @@
 - Fixed for sfall 5: incorrect damage resistance display after gaining the Toughness perk(s).
 - sfall 4+ only: When `Bloody_Mess=2` is set, violent death animations will always play for both NPCs and the player, even if the `Bloody mess` trait is not taken.
 ### Miss Mod
-- sfall 4+ only: When attacking with grenades and explosive weapons, targets are now knocked back away from the explosion epicenter instead of the attacker.
+- Added: When attacking with grenades and explosive weapons, targets are now knocked back away from the explosion epicenter instead of the attacker.
 - Fixed a animation bug when disarming a target where the target still appeared to be holding the weapon for 1 frame right after the damage.
 
 ## Latest Version 2.0.4.3
