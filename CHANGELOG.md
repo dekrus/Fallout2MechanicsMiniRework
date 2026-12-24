@@ -1,3 +1,8 @@
+## Work in Progress
+##### Swing & Thrust
+- Various bug fixes
+- Added .ini options to configure blunt weapons
+
 ## Latest Version 2.0.5
 - Changed the script code (gl_yzSecondaryAttackMod, gl_zRegPoisMod, gl_MedToolsMod) so it doesn't break the animation registration order in combat (the "real-time combat" bug).
 ### Secondary Attack Mod

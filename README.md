@@ -46,7 +46,7 @@
 - [Sneak](#sneak)
   - [Sneak Detection](#sneak-detection)
 - [Steal](#steal)
-- [Swing & Thrust](#swing-thrust)
+- [Swing & Thrust](#swing--thrust)
 - [AntiCritical](#anticritical)
 - [StealthBoy AutoSneak](#stealthboy-autosneak)
 - [Stats Recalculation](#stats-recalculation)
@@ -413,18 +413,18 @@ Adds unique properties to different attack types:
 
 **Knives:**
 - **Swing:**
-  - Higher hit chance (based on target's Agility & attacker's Melee skill)
-  - Favors maximum damage over minimum damage against lightly armored targets
+  - Higher hit chance (based on attacker's Melee skill)
+  - Favors maximum damage over minimum damage against low-DT targets
 - **Thrust:**
-  - Partially ignores target's DR/DT (based on attacker's melee damage & weapon max damage)
-  - *1.5 critical hit chance
+  - Flat reduction to target's DT and DR (scales with weapon average damage, attacker's Melee Damage, and aimed attacks)
+  - 1.5x critical hit chance
 
 **Sledgehammers, Clubs, Cattle Prods:**
 - **Swing:**
-  - Replaces knockback with knockdown chance (based on damage dealt)
+  - Replaces knockback with knockdown chance (based on knockback distance, target type, and a bonus when single-hit damage exceeds a % of target's max HP; configurable in INI)
 - **Thrust:**
   - Increased attack range
-  - **Collision damage:** Up to 40% bonus damage when targets are knocked into or pinned to walls/objects/creatures
+  - **Collision damage:** Flat bonus damage per knockback tile when targets are knocked into obstacles (full per untraveled tile, half per traveled tile, reduced by half of target's Normal DR; configurable in INI)
 
 ### AntiCritical
 - Stops crippling/blindness/knockout/death effects from critical hits that deal 0 damage (player & NPCs).
