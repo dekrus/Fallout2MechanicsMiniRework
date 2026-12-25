@@ -244,18 +244,16 @@ variable witnesses_max_bit_num;
 
 variable dropped_items_pids_array;
 variable steal_count;
-variable right_hand_item;
-variable right_hand_item_pid;
-//variable right_hand_item_tmp;
-variable right_hand_item_copy;
-variable left_hand_item;
-variable left_hand_item_pid;
-//variable left_hand_item_tmp;
-variable left_hand_item_copy;
-variable right_hand_item_target;
-variable stealing_from_hands = -1;
-variable right_hand_stolen = -1;
-variable left_hand_stolen = -1;
+variable gHandItemRight;
+variable gHandItemRight_pid;
+variable gHandItemRight_flag_worn_removed;
+variable gHandItemLeft;
+variable gHandItemLeft_flag_worn_removed;
+variable gHandItemLeft_pid;
+variable gHandItemTarget;
+variable gStealFromHandsState = -1;
+variable gHandItemRight_stolen = -1;
+variable gHandItemLeft_stolen = -1;
 variable steal_item_num;
 variable StealRebalance;
 variable MinStealReq;
@@ -559,7 +557,7 @@ procedure start begin
 
          if sfall_510 <= 0 then begin
             F2MMR_POTENTIAL_PARTY_PIDs_ARRAY = load_array(POTENTIAL_PARTY_PIDs_ARRAY_name);
-            if F2MMR_POTENTIAL_PARTY_PIDs_ARRAY <= 0 andAlso sfall_unsafescripting > 0 then begin
+            if not(array_exists(F2MMR_POTENTIAL_PARTY_PIDs_ARRAY)) andAlso sfall_unsafescripting > 0 then begin
                F2MMR_POTENTIAL_PARTY_PIDs_ARRAY = create_array_map;
                save_array(POTENTIAL_PARTY_PIDs_ARRAY_name, F2MMR_POTENTIAL_PARTY_PIDs_ARRAY);
                max_potential_party_pids_count = read_int(0x519D9C);
@@ -608,11 +606,11 @@ procedure start begin
          //timed_event_targets_lvar_array = load_array("timed_event_targets_lvar_array");
          pending_gvar_array = load_array("pending_gvar_array");
          witnesses_array = load_array("witnesses_array");
-         if pending_gvar_array <= 0 then begin
+         if not(array_exists(pending_gvar_array)) then begin
             pending_gvar_array = create_array_map;
             save_array("pending_gvar_array", pending_gvar_array);
          end
-         if witnesses_array <= 0 then begin
+         if not(array_exists(witnesses_array)) then begin
             witnesses_array = create_array_map;
             set_array(witnesses_array, witnesses_array_failed_steal_count, 0.0);
             save_array("witnesses_array", witnesses_array);
@@ -804,8 +802,8 @@ procedure get_chance_to_steal_without_item(variable thief, variable target, vari
 
    if target > 0 then target_kill_type = critter_kill_type(target);
    // Stealing weapons from hand.
-   if (item == right_hand_item_copy orElse item == left_hand_item_copy) andAlso stype == 0 then begin
-      right_hand_item_target = target;
+   if (item == gHandItemRight orElse item == gHandItemLeft) andAlso stype == 0 then begin
+      gHandItemTarget = target;
       hand_item_stealing = 40 + MinWpnStealReq + target_pe * 5;
       if pickpocket < 1 then begin
          hand_item_stealing += (get_proto_data(obj_pid(item), PROTO_IT_SIZE) + item_weight(item)) * 0.5;
@@ -843,7 +841,7 @@ procedure get_chance_to_steal_without_item(variable thief, variable target, vari
                ally_pe = get_critter_stat(ally, STAT_pe);
                ally_state = critter_state(ally);
                ally_cur_frm = get_object_data(ally, OBJ_DATA_CUR_FRM);
-               if ally_pe >= 3 andAlso ( (ally_cur_frm == 0) orElse (crit_is_moving(ally)) ) andAlso not(ally_state bwand (DAM_KNOCKED_OUT bwor DAM_KNOCKED_DOWN bwor DAM_BLIND)) andAlso ally_team == team andAlso (ally_rot == ally_rot_to_tar or ((ally_rot == (ally_rot_to_tar + 1)%6  or ally_rot == (ally_rot_to_tar + 5)%6) andAlso distance <= ally_pe*target_pe_mult/pe_div)) then begin
+               if ally_pe >= 3 andAlso ( (ally_cur_frm == 0) orElse (crit_is_moving(ally)) ) andAlso not(ally_state bwand (DAM_KNOCKED_OUT bwor DAM_KNOCKED_DOWN bwor DAM_BLIND))  andAlso ally_team == team andAlso (ally_rot == ally_rot_to_tar or ((ally_rot == (ally_rot_to_tar + 1)%6  or ally_rot == (ally_rot_to_tar + 5)%6) andAlso distance <= ally_pe*target_pe_mult/pe_div)) then begin
                   if obj_can_see_obj(ally, thief) then begin
                   target_pe = target_pe + (ally_pe / 2);
                end
@@ -892,7 +890,7 @@ procedure get_chance_to_steal_without_item(variable thief, variable target, vari
       steal_bonus -= (target_barter_skill / 2);
    end
       //crippled arms = harder to pickpocket
-   if (thief_state bwand DAM_CRIP_ARM_RIGHT) andAlso (thief_state bwand DAM_CRIP_ARM_LEFT) then begin
+   if (thief_state bwand DAM_CRIP_ARM_LEFT) andAlso (thief_state bwand DAM_CRIP_ARM_RIGHT) then begin
       steal_bonus -= 80;
    end
 
@@ -2262,7 +2260,7 @@ procedure set_anim_tar_obj(variable target,variable orig_rotation) begin
    anim_tar_rot_tile = tile_num_in_direction(anim_tar_tile, anim_tar_rot, 1);
    anim_tar_melee_dmg = get_critter_stat(target,STAT_melee_dmg);
    anim_tar_unarmed_skill = has_skill(target, SKILL_UNARMED_COMBAT) - dude_lu;
-   if anim_tar_weapon > 0 andAlso right_hand_stolen <= 0 andAlso obj_item_subtype(anim_tar_weapon) == item_type_weapon then begin
+   if anim_tar_weapon > 0 andAlso gHandItemRight_stolen <= 0 andAlso obj_item_subtype(anim_tar_weapon) == item_type_weapon then begin
       anim_tar_weapon_anim = get_proto_data(obj_pid(anim_tar_weapon), PROTO_WP_ANIM);
       if anim_tar_weapon_anim > WPN_ANIM_NONE then begin
          anim_tar_fire_arm = anim_tar_weapon;
@@ -3975,7 +3973,7 @@ procedure ANIM_target_aim_at_dude(variable caught_count) begin
       //if arr_key >= 0 then begin
          //set_array(timed_event_targets_array, (arr_key+arr_shift_fixed_num),-1);
       //end
-      if right_hand_stolen == 1 then inven_unwield(right_hand_item_target);
+      if gHandItemRight_stolen == 1 then unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
       reg_anim_combat_check(0);
       reg_anim_clear(target);
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
@@ -4140,7 +4138,7 @@ procedure ANIM_dude_is_attacked_by_human(variable crit_chance) begin
       //if arr_key >= 0 then begin
          //set_array(timed_event_targets_array, (arr_key+arr_shift_fixed_num),-1);
       //end
-      if right_hand_stolen == 1 then inven_unwield(right_hand_item_target);
+      if gHandItemRight_stolen == 1 then unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
       reg_anim_combat_check(0);
       reg_anim_clear(target);
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
@@ -4351,7 +4349,7 @@ procedure ANIM_dude_is_attacked_by_human_was_caught_before(variable crit_chance)
       //if arr_key >= 0 then begin
          //set_array(timed_event_targets_array, (arr_key+arr_shift_fixed_num),-1);
       //end
-      if right_hand_stolen == 1 then inven_unwield(right_hand_item_target);
+      if gHandItemRight_stolen == 1 then unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
       reg_anim_combat_check(0);
       reg_anim_clear(target);
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
@@ -4561,7 +4559,7 @@ procedure ANIM_dude_is_attacked_by_supermutant(variable crit_chance) begin
       //if arr_key >= 0 then begin
          //set_array(timed_event_targets_array, (arr_key+arr_shift_fixed_num),-1);
       //end
-      if right_hand_stolen == 1 then inven_unwield(right_hand_item_target);
+      if gHandItemRight_stolen == 1 then unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
       reg_anim_combat_check(0);
       reg_anim_clear(target);
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
@@ -4774,7 +4772,7 @@ procedure ANIM_dude_is_attacked_by_supermutant_was_caught_before(variable crit_c
       //if arr_key >= 0 then begin
          //set_array(timed_event_targets_array, (arr_key+arr_shift_fixed_num),-1);
       //end
-      if right_hand_stolen == 1 then inven_unwield(right_hand_item_target);
+      if gHandItemRight_stolen == 1 then unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
       reg_anim_combat_check(0);
       reg_anim_clear(target);
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
@@ -4970,7 +4968,7 @@ procedure ANIM_dude_take_0_dmg_and_kills_all_types begin
       //if arr_key >= 0 then begin
          //set_array(timed_event_targets_array, (arr_key+arr_shift_fixed_num),-1);
       //end
-      if right_hand_stolen == 1 then inven_unwield(right_hand_item_target);
+      if gHandItemRight_stolen == 1 then unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
       //hide weapon
       reg_anim_combat_check(0);
       reg_anim_clear(target);
@@ -5057,7 +5055,7 @@ procedure ANIM_rare_case_child begin //neutral float and return stolen items
       //if arr_key >= 0 then begin
          //set_array(timed_event_targets_array, (arr_key+arr_shift_fixed_num),-1);
       //end
-      if right_hand_stolen == 1 then inven_unwield(right_hand_item_target);
+      if gHandItemRight_stolen == 1 then unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
       reg_anim_combat_check(0);
       reg_anim_clear(target);
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
@@ -5096,7 +5094,7 @@ procedure ANIM_rare_case_hit_dude_child begin //neutral float and return stolen 
       //if arr_key >= 0 then begin
          //set_array(timed_event_targets_array, (arr_key+arr_shift_fixed_num),-1);
       //end
-      if right_hand_stolen == 1 then inven_unwield(right_hand_item_target);
+      if gHandItemRight_stolen == 1 then unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
       reg_anim_combat_check(0);
       reg_anim_clear(target);
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
@@ -5164,7 +5162,7 @@ procedure ANIM_common_case_child begin //neutral float and return stolen items
       //if arr_key >= 0 then begin
          //set_array(timed_event_targets_array, (arr_key+arr_shift_fixed_num),-1);
       //end
-      if right_hand_stolen == 1 then inven_unwield(right_hand_item_target);
+      if gHandItemRight_stolen == 1 then unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
       reg_anim_combat_check(0);
       reg_anim_clear(target);
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
@@ -5192,7 +5190,7 @@ procedure ANIM_neutral_response_all_types begin //neutral float and return stole
       //if arr_key >= 0 then begin
          //set_array(timed_event_targets_array, (arr_key+arr_shift_fixed_num),-1);
       //end
-      if right_hand_stolen == 1 then inven_unwield(right_hand_item_target);
+      if gHandItemRight_stolen == 1 then unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
       reg_anim_combat_check(0);
       reg_anim_clear(target);
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
@@ -5226,7 +5224,7 @@ procedure ANIM_harmless_response begin //neutral float and return stolen items
       //if arr_key >= 0 then begin
          //set_array(timed_event_targets_array, (arr_key+arr_shift_fixed_num),-1);
       //end
-      if right_hand_stolen == 1 then inven_unwield(right_hand_item_target);
+      if gHandItemRight_stolen == 1 then unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
       reg_anim_combat_check(0);
       reg_anim_clear(target);
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
@@ -5257,7 +5255,7 @@ procedure ANIM_flee_child begin // fleeing and add timed event flee_or_return
       //if arr_key >= 0 then begin
          //set_array(timed_event_targets_array, (arr_key+arr_shift_fixed_num),-1);
       //end
-      if right_hand_stolen == 1 then inven_unwield(right_hand_item_target);
+      if gHandItemRight_stolen == 1 then unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
       reg_anim_combat_check(0);
       reg_anim_clear(target);
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
@@ -5289,7 +5287,7 @@ procedure ANIM_target_is_fleeing begin // fleeing and add timed event flee_or_re
       //if arr_key >= 0 then begin
          //set_array(timed_event_targets_array, (arr_key+arr_shift_fixed_num),-1);
       //end
-      if right_hand_stolen == 1 then inven_unwield(right_hand_item_target);
+      if gHandItemRight_stolen == 1 then unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
       reg_anim_combat_check(0);
       reg_anim_clear(target);
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
@@ -5323,7 +5321,7 @@ procedure ANIM_target_is_fleeing_after_giving_item_all_types begin
       //if arr_key >= 0 then begin
          //set_array(timed_event_targets_array, (arr_key+arr_shift_fixed_num),-1);
       //end
-      if right_hand_stolen == 1 then inven_unwield(right_hand_item_target);
+      if gHandItemRight_stolen == 1 then unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
       reg_anim_combat_check(0);
       reg_anim_clear(target);
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
@@ -5380,7 +5378,7 @@ procedure ANIM_target_is_fleeing_after_missed_punch_child begin
       //if arr_key >= 0 then begin
          //set_array(timed_event_targets_array, (arr_key+arr_shift_fixed_num),-1);
       //end
-      if right_hand_stolen == 1 then inven_unwield(right_hand_item_target);
+      if gHandItemRight_stolen == 1 then unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
       reg_anim_combat_check(0);
       reg_anim_clear(target);
       reg_anim_func(REG_ANIM_BEGIN, RB_RESERVED);
@@ -6109,7 +6107,7 @@ procedure ANIM_sequence_get_caught_stealing begin
          else begin
             if (military_fid(critter_art_fid(target))) or (power_armor_fid(critter_art_fid(target))) then begin
                if was_caught_count < 0 then begin
-                  if stolen_goods_count > 0 andAlso anim_tar_fire_arm > 0 andAlso right_hand_stolen <= 0 then begin
+                  if stolen_goods_count > 0 andAlso anim_tar_fire_arm > 0 andAlso gHandItemRight_stolen <= 0 then begin
                      call ANIM_target_aim_at_dude(1);
                      sound_level += aim_sound_level;
                   end
@@ -6125,7 +6123,7 @@ procedure ANIM_sequence_get_caught_stealing begin
                end
                else begin
                   if was_caught_count < 1 then begin
-                     if stolen_goods_count > 0 andAlso anim_tar_fire_arm > 0 andAlso right_hand_stolen <= 0 then begin
+                     if stolen_goods_count > 0 andAlso anim_tar_fire_arm > 0 andAlso gHandItemRight_stolen <= 0 then begin
                         call ANIM_target_aim_at_dude(was_caught_count);
                         sound_level += aim_sound_level;
                      end
@@ -6265,7 +6263,7 @@ procedure ANIM_sequence_get_caught_stealing begin
                //dude is not wearing power armor
                else begin
                   if was_caught_count <= 0 then begin
-                     if stolen_goods_count > 0 andAlso anim_tar_fire_arm > 0 andAlso right_hand_stolen <= 0 andAlso random(0,1) then begin
+                     if stolen_goods_count > 0 andAlso anim_tar_fire_arm > 0 andAlso gHandItemRight_stolen <= 0 andAlso random(0,1) then begin
                         call ANIM_target_aim_at_dude(random(0,1));
                         sound_level += aim_sound_level;
                      end
@@ -6276,7 +6274,7 @@ procedure ANIM_sequence_get_caught_stealing begin
                   end
                   else begin
                      if was_caught_count <= 1 then begin
-                        if stolen_goods_count > 0 andAlso anim_tar_fire_arm > 0 andAlso right_hand_stolen <= 0 andAlso random(0,1) then begin
+                        if stolen_goods_count > 0 andAlso anim_tar_fire_arm > 0 andAlso gHandItemRight_stolen <= 0 andAlso random(0,1) then begin
                            call ANIM_target_aim_at_dude(was_caught_count);
                            sound_level += aim_sound_level;
                         end
@@ -6498,7 +6496,7 @@ procedure ANIM_sequence_get_caught_stealing begin
                //dude is not wearing power armor
                else begin
                   if was_caught_count <= 0 then begin
-                     if stolen_goods_count > 0 andAlso anim_tar_fire_arm > 0 andAlso right_hand_stolen <= 0 andAlso random(0,1) then begin
+                     if stolen_goods_count > 0 andAlso anim_tar_fire_arm > 0 andAlso gHandItemRight_stolen <= 0 andAlso random(0,1) then begin
                         call ANIM_target_aim_at_dude(0);
                         sound_level += aim_sound_level;
                      end
@@ -6515,7 +6513,7 @@ procedure ANIM_sequence_get_caught_stealing begin
                   end
                   else begin
                      if was_caught_count <= 1 then begin
-                        if stolen_goods_count > 0 andAlso anim_tar_fire_arm > 0 andAlso right_hand_stolen <= 0 andAlso random(0,1) then begin
+                        if stolen_goods_count > 0 andAlso anim_tar_fire_arm > 0 andAlso gHandItemRight_stolen <= 0 andAlso random(0,1) then begin
                            call ANIM_target_aim_at_dude(was_caught_count);
                            sound_level += aim_sound_level;
                         end
@@ -6587,20 +6585,31 @@ procedure REMOVEINVENOBJ_HOOK begin
    variable rm_reason = get_sfall_arg;
    variable new_owner = get_sfall_arg;
    // If the player stole an item corresponding to the item from the right or left hand
-   //if stealing_from_hands == 0 andAlso rm_owner == right_hand_item_target andAlso new_owner == dude_obj then begin
-   if stealing_from_hands == 0 andAlso rm_owner == right_hand_item_target then begin
-      if right_hand_stolen == 0 andAlso ((rm_item == right_hand_item_copy) orElse (right_hand_item_pid == obj_pid(rm_item) andAlso obj_is_carrying_obj_pid(rm_owner,right_hand_item_pid) <= rm_item_num)) then begin
+   //if gStealFromHandsState == 0 andAlso rm_owner == gHandItemTarget andAlso new_owner == dude_obj then begin
+   if gStealFromHandsState == 0 andAlso rm_owner == gHandItemTarget then begin
+      if gHandItemRight_stolen == 0 andAlso ((rm_item == gHandItemRight) orElse (gHandItemRight_pid == obj_pid(rm_item) andAlso obj_is_carrying_obj_pid(rm_owner,gHandItemRight_pid) <= rm_item_num)) then begin
          if who_carry_amount(dude_obj) + (item_weight(rm_item) * rm_item_num) <= who_max_carry(dude_obj) then begin
-            right_hand_item_copy = rm_item;
-            right_hand_stolen = 1;
+            gHandItemRight = rm_item;
+            gHandItemRight_stolen = 1;
          end
       end
-      if left_hand_stolen == 0 andAlso ((rm_item == left_hand_item_copy) orElse (left_hand_item_pid == obj_pid(rm_item) andAlso obj_is_carrying_obj_pid(rm_owner,left_hand_item_pid) <= rm_item_num)) then begin
+      if gHandItemLeft_stolen == 0 andAlso ((rm_item == gHandItemLeft) orElse (gHandItemLeft_pid == obj_pid(rm_item) andAlso obj_is_carrying_obj_pid(rm_owner,gHandItemLeft_pid) <= rm_item_num)) then begin
          if who_carry_amount(dude_obj) + (item_weight(rm_item) * rm_item_num) <= who_max_carry(dude_obj) then begin
-            left_hand_item_copy = rm_item;
-            left_hand_stolen = 1;
+            gHandItemLeft = rm_item;
+            gHandItemLeft_stolen = 1;
          end
       end
+   end
+end
+
+procedure restore_hand_item_flags begin
+   if gHandItemRight_flag_worn_removed andAlso gHandItemRight then begin
+      set_flags(gHandItemRight, get_flags(gHandItemRight) bwor (FLAG_RIGHT_HAND));
+      gHandItemRight_flag_worn_removed = 0;
+   end
+   if gHandItemLeft_flag_worn_removed andAlso gHandItemLeft then begin
+      set_flags(gHandItemLeft, get_flags(gHandItemLeft) bwor (FLAG_LEFT_HAND));
+      gHandItemLeft_flag_worn_removed = 0;
    end
 end
 
@@ -6681,53 +6690,43 @@ procedure GAMEMODECHANGE_HOOK begin
    end
 
 
-   //unwield and delete the weapon(or left hand item) if it was stolen
-   if stealing_from_hands >= 0 andAlso lastgamemode == INTFACELOOT andAlso not(game_mode bwand COUNTERWIN) andAlso game_mode == 0 then begin
-      if right_hand_stolen == 1 then begin
-         inven_unwield(right_hand_item_target);
-         destroy_object(right_hand_item);
+   //restore FLAG_LEFT_HAND and FLAG_RIGHT_HAND to the hand item)
+   if gStealFromHandsState >= 0 andAlso (game_mode bwand INTFACELOOT) then begin
+      call restore_hand_item_flags;
+   end
+   //unwield the weapon(or left hand item) if it was stolen
+   else if gStealFromHandsState >= 0 andAlso lastgamemode == INTFACELOOT andAlso (game_mode bwand COUNTERWIN) == 0 andAlso game_mode == 0 then begin
+      if gHandItemRight_stolen == 1 then begin
+         if gHandItemTarget then
+            unwield_slot(gHandItemTarget, INVEN_TYPE_RIGHT_HAND);
          //TODO:add timer event_find_stolen_weapon
-         //if obj_item_subtype(right_hand_item) == item_type_weapon andAlso get_proto_data(obj_pid(right_hand_item), PROTO_WP_ANIM) > WPN_ANIM_NONE then begin
-            //call add_timed_event_FIND_STOLEN_WEAPON(right_hand_item_target, 50, obj_pid(right_hand_item));
+         //if obj_item_subtype(gHandItemRight) == item_type_weapon andAlso get_proto_data(obj_pid(gHandItemRight), PROTO_WP_ANIM) > WPN_ANIM_NONE then begin
+            //call add_timed_event_FIND_STOLEN_WEAPON(gHandItemTarget, 50, obj_pid(gHandItemRight));
          //end
-         right_hand_stolen = -1;
-         right_hand_item = -1;
-         right_hand_item_pid = -1;
-         right_hand_item_copy = -1;
-
+         gHandItemRight_stolen = -1;
+         gHandItemRight = 0;
+         gHandItemRight_pid = 0;
       end
-      else if right_hand_stolen == 0 then begin
-         if obj_is_carrying_obj(right_hand_item_target,right_hand_item_copy) <= 0 then begin
-            right_hand_item_copy = obj_carrying_pid_obj(right_hand_item_target, right_hand_item_pid);
-         end
-         tmp = rm_mult_objs_from_inven(right_hand_item_target, right_hand_item_copy, 1);
-         destroy_object(right_hand_item_copy);
-         right_hand_stolen = -1;
-         right_hand_item = -1;
-         right_hand_item_pid = -1;
-         right_hand_item_copy = -1;
+      else if gHandItemRight_stolen == 0 then begin
+         gHandItemRight_stolen = -1;
+         gHandItemRight = 0;
+         gHandItemRight_pid = 0;
       end
 
-      if left_hand_stolen == 1 then begin
-         destroy_object(left_hand_item);
-         left_hand_stolen = -1;
-         left_hand_item = -1;
-         left_hand_item_pid = -1;
-         left_hand_item_copy = -1;
+      if gHandItemLeft_stolen == 1 then begin
+         if gHandItemTarget then
+            unwield_slot(gHandItemTarget, INVEN_TYPE_LEFT_HAND);
+         gHandItemLeft_stolen = -1;
+         gHandItemLeft = 0;
+         gHandItemLeft_pid = 0;
       end
-      else if left_hand_stolen == 0 then begin
-         if obj_is_carrying_obj(right_hand_item_target,left_hand_item_copy) <= 0 then begin
-            left_hand_item_copy = obj_carrying_pid_obj(right_hand_item_target, left_hand_item_pid);
-         end
-         tmp = rm_mult_objs_from_inven(right_hand_item_target, left_hand_item_copy, 1);
-         destroy_object(left_hand_item_copy);
-         left_hand_stolen = -1;
-         left_hand_item = -1;
-         left_hand_item_pid = -1;
-         left_hand_item_copy = -1;
+      else if gHandItemLeft_stolen == 0 then begin
+         gHandItemLeft_stolen = -1;
+         gHandItemLeft = 0;
+         gHandItemLeft_pid = 0;
       end
-      stealing_from_hands = -1;
-      right_hand_item_target = -1;
+      gStealFromHandsState = -1;
+      gHandItemTarget = -1;
    end
 
    if anim_tar_obj > 0 then begin
@@ -6801,8 +6800,8 @@ procedure STEAL_HOOK begin
       return;
    end
    // Stealing weapons from hand.
-   if (item == right_hand_item_copy or item == left_hand_item_copy) andAlso stype == 0 then begin
-      right_hand_item_target = target;
+   if item andAlso (item == gHandItemRight orElse item == gHandItemLeft) andAlso stype == 0 then begin
+      gHandItemTarget = target;
    end
 
    chance_to_steal_without_item = get_chance_to_steal_without_item(thief, target, item, stype, quantity);
@@ -6968,8 +6967,8 @@ procedure steal_handler_ecco begin
    variable stype = get_sfall_arg; // 0 when stealing, 1 when planting
    //variable quantity = get_sfall_arg; //quantity of items being stolen
    // Stealing weapons from hand
-   if (item == right_hand_item_copy or item == left_hand_item_copy) andAlso stype == 0 then begin
-      right_hand_item_target = target;
+   if item andAlso (item == gHandItemRight orElse item == gHandItemLeft) andAlso stype == 0 then begin
+      gHandItemTarget = target;
    end
 end
 
@@ -7137,37 +7136,29 @@ procedure USESKILL_HOOK begin
       steal_count = 0;
       if MinStealReq <= 0 then begin
          //the ability to steal weapons from hands if the skill is high enough
-         right_hand_stolen = -1;
-         right_hand_item = -1;
-         right_hand_item_pid = -1;
-         right_hand_item_copy = -1;
-         left_hand_stolen = -1;
-         left_hand_item = -1;
-         left_hand_item_pid = -1;
-         left_hand_item_copy = -1;
-         stealing_from_hands = -1;
-         right_hand_item_target = -1;
-         if MinWpnStealReq > 0 andAlso user_steal_skill >= MinWpnStealReq + target_pe * 5 - (MinWpnStealReq * 0.5 * pickpocket) andAlso not(taget_state bwand DAM_KNOCKED_DOWN) andAlso not(taget_state bwand DAM_KNOCKED_OUT) then begin
-            right_hand_item = critter_inven_obj2(target, INVEN_TYPE_RIGHT_HAND);
-            left_hand_item = critter_inven_obj2(target, INVEN_TYPE_LEFT_HAND);
-            right_hand_item_target = target;
-            if right_hand_item > 0 then begin
-               right_hand_item_pid = obj_pid(right_hand_item);
-               right_hand_item_copy = create_object(right_hand_item_pid, tile_num(dude_obj), elevation(dude_obj));
-               set_unique_id(right_hand_item_copy);
-               add_mult_objs_to_inven(right_hand_item_target, right_hand_item_copy, 1);
-               unset_unique_id(right_hand_item_copy);
-               stealing_from_hands = 0;
-               right_hand_stolen = 0;
+         gHandItemRight_stolen = -1;
+         gHandItemRight = 0;
+         gHandItemRight_pid = 0;
+         gHandItemLeft_stolen = -1;
+         gHandItemLeft = 0;
+         gHandItemLeft_pid = 0;
+         gStealFromHandsState = -1;
+         gHandItemTarget = -1;
+         if MinWpnStealReq > 0 andAlso user_steal_skill >= MinWpnStealReq + target_pe * 5 - (MinWpnStealReq * 0.5 * pickpocket) andAlso not(taget_state bwand (DAM_KNOCKED_DOWN bwor DAM_KNOCKED_OUT)) then begin
+            gHandItemRight = critter_inven_obj2(target, INVEN_TYPE_RIGHT_HAND);
+            gHandItemLeft = critter_inven_obj2(target, INVEN_TYPE_LEFT_HAND);
+            gHandItemTarget = target;
+            if gHandItemRight then begin
+               set_flags(gHandItemRight, get_flags(gHandItemRight) bwand bwnot(FLAG_RIGHT_HAND));
+               gHandItemRight_flag_worn_removed = 1;
+               gStealFromHandsState = 0;
+               gHandItemRight_stolen = 0;
             end
-            if left_hand_item > 0 then begin
-               left_hand_item_pid = obj_pid(left_hand_item);
-               left_hand_item_copy = create_object(left_hand_item_pid, tile_num(dude_obj), elevation(dude_obj));
-               set_unique_id(left_hand_item_copy);
-               add_mult_objs_to_inven(right_hand_item_target, left_hand_item_copy, 1);
-               unset_unique_id(left_hand_item_copy);
-               stealing_from_hands = 0;
-               left_hand_stolen = 0;
+            if gHandItemLeft then begin
+               set_flags(gHandItemLeft, get_flags(gHandItemLeft) bwand bwnot(FLAG_LEFT_HAND));
+               gHandItemLeft_flag_worn_removed = 1;
+               gStealFromHandsState = 0;
+               gHandItemLeft_stolen = 0;
             end
          end
       end
@@ -7369,38 +7360,30 @@ procedure USESKILL_HOOK begin
                //end
             end
             //the ability to steal weapons from hands if the skill is high enough
-            right_hand_stolen = -1;
-            right_hand_item = -1;
-            right_hand_item_pid = -1;
-            right_hand_item_copy = -1;
-            left_hand_stolen = -1;
-            left_hand_item = -1;
-            left_hand_item_pid = -1;
-            left_hand_item_copy = -1;
-            stealing_from_hands = -1;
-            right_hand_item_target = -1;
+            gHandItemRight_stolen = -1;
+            gHandItemRight = 0;
+            gHandItemRight_pid = 0;
+            gHandItemLeft_stolen = -1;
+            gHandItemLeft = 0;
+            gHandItemLeft_pid = 0;
+            gStealFromHandsState = -1;
+            gHandItemTarget = -1;
             target_pe = get_critter_stat(target, STAT_pe);
-            if MinWpnStealReq > 0 andAlso user_steal_skill >= MinWpnStealReq + target_pe * 5 - (MinWpnStealReq * 0.5 * pickpocket) andAlso not(taget_state bwand DAM_KNOCKED_DOWN) andAlso not(taget_state bwand DAM_KNOCKED_OUT) then begin
-               right_hand_item = critter_inven_obj2(target, INVEN_TYPE_RIGHT_HAND);
-               left_hand_item = critter_inven_obj2(target, INVEN_TYPE_LEFT_HAND);
-               right_hand_item_target = target;
-               if right_hand_item > 0 then begin
-                  right_hand_item_pid = obj_pid(right_hand_item);
-                  right_hand_item_copy = create_object(right_hand_item_pid, tile_num(dude_obj), elevation(dude_obj));
-                  set_unique_id(right_hand_item_copy);
-                  add_mult_objs_to_inven(right_hand_item_target, right_hand_item_copy, 1);
-                  unset_unique_id(right_hand_item_copy);
-                  stealing_from_hands = 0;
-                  right_hand_stolen = 0;
+            if MinWpnStealReq > 0 andAlso user_steal_skill >= MinWpnStealReq + target_pe * 5 - (MinWpnStealReq * 0.5 * pickpocket) andAlso (taget_state bwand (DAM_KNOCKED_DOWN bwor DAM_KNOCKED_OUT)) == 0 then begin
+               gHandItemRight = critter_inven_obj2(target, INVEN_TYPE_RIGHT_HAND);
+               gHandItemLeft = critter_inven_obj2(target, INVEN_TYPE_LEFT_HAND);
+               gHandItemTarget = target;
+               if gHandItemRight then begin
+                  set_flags(gHandItemRight, get_flags(gHandItemRight) bwand bwnot(FLAG_RIGHT_HAND));
+                  gHandItemRight_flag_worn_removed = 1;
+                  gStealFromHandsState = 0;
+                  gHandItemRight_stolen = 0;
                end
-               if left_hand_item > 0 then begin
-                  left_hand_item_pid = obj_pid(left_hand_item);
-                  left_hand_item_copy = create_object(left_hand_item_pid, tile_num(dude_obj), elevation(dude_obj));
-                  set_unique_id(left_hand_item_copy);
-                  add_mult_objs_to_inven(right_hand_item_target, left_hand_item_copy, 1);
-                  unset_unique_id(left_hand_item_copy);
-                  stealing_from_hands = 0;
-                  left_hand_stolen = 0;
+               if gHandItemLeft then begin
+                  set_flags(gHandItemLeft, get_flags(gHandItemLeft) bwand bwnot(FLAG_LEFT_HAND));
+                  gHandItemLeft_flag_worn_removed = 1;
+                  gStealFromHandsState = 0;
+                  gHandItemLeft_stolen = 0;
                end
             end
             anim_tar_weapon = critter_inven_obj(target, INVEN_TYPE_RIGHT_HAND);

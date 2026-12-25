@@ -2,6 +2,8 @@
 ##### Swing & Thrust
 - Various bug fixes
 - Added .ini options to configure blunt weapons
+### Steal Mod
+- Stealing from hands now moves original items to the inventory while the steal window is open instead of creating duplicates.
 
 ## Latest Version 2.0.5
 - Changed the script code (gl_yzSecondaryAttackMod, gl_zRegPoisMod, gl_MedToolsMod) so it doesn't break the animation registration order in combat (the "real-time combat" bug).
