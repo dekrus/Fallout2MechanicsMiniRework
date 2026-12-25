@@ -4144,7 +4144,7 @@ procedure critter_inflict_dmg(variable target,variable attacker,variable dmg_val
       //reg_anim_toggle_outline(target, true, -1);
       if TARGET_HIGHLIGHT == 1 then
          set_object_data(target, OBJ_DATA_OUTLINE, get_object_data(target, OBJ_DATA_OUTLINE) bwand OUTLINE_NOT_DISABLED);
-      reg_anim_unset_flag(target, FLAG_FLAT, 0);
+      reg_anim_unset_flag(target, FLAG_FLAT, -1);
       reg_anim_unset_flag(target, FLAG_NOBLOCK, -1);
       //standardt death anim
       if death_anim == ANIM_fall_back orElse death_anim == ANIM_fall_front then begin
@@ -4177,9 +4177,9 @@ procedure critter_inflict_dmg(variable target,variable attacker,variable dmg_val
          reg_anim_callback(callback_render_hp);
       end
       reg_anim_toggle_outline(target, false, -1);
-      reg_anim_set_flag(target, FLAG_FLAT, 0);
-      reg_anim_set_flag(target, FLAG_NOBLOCK, 0);
-      reg_anim_set_flag(target, FLAG_SHOOTTHRU, 0);
+      reg_anim_set_flag(target, FLAG_FLAT, -1);
+      reg_anim_set_flag(target, FLAG_NOBLOCK, -1);
+      reg_anim_set_flag(target, FLAG_SHOOTTHRU, -1);
    end
    reg_anim_end();
 end
