@@ -635,7 +635,7 @@ procedure ITEMDAMAGE begin
    if gSwingKnifeTarget andAlso get_sfall_arg_at(3) == gSwingKnifeAttacker andAlso get_sfall_arg_at(2) == gSwingKnifeWeapon then begin
       default_min_wpn_dmg = get_sfall_arg_at(0);
       default_max_wpn_dmg = get_sfall_arg_at(1);
-      new_min_wpn_dmg = ceil(default_min_wpn_dmg + (default_min_wpn_dmg + default_max_wpn_dmg) * 0.25);
+      new_min_wpn_dmg = ceil(default_min_wpn_dmg + (default_min_wpn_dmg + default_max_wpn_dmg) * 0.3);
       if new_min_wpn_dmg > default_max_wpn_dmg then
          new_min_wpn_dmg = default_max_wpn_dmg;
 
@@ -1352,8 +1352,11 @@ procedure AFTERHITROLL begin
                if wpn_avgdmg >= 2 then begin
                   weapon_cap = sqrt(wpn_avgdmg - 2.0);
                end
-               melee_mastery = math_clamp(0.25 + (0.1 * (bpart != BODY_UNCALLED)) + (get_critter_stat(attacker, STAT_melee_dmg) - 1) * 0.08, 0.25, 1.0);
+               melee_mastery = math_clamp(0.25 + (get_critter_stat(attacker, STAT_melee_dmg) - 1) * 0.08, 0.25, 1.0);
                pen_scale = weapon_cap * melee_mastery;
+               if bpart != BODY_UNCALLED then begin
+                  pen_scale *= 1.1;
+               end
                dt_mod = floor(pen_scale * KnifeThrustDtPerDmg);
                dr_mod = ceil(pen_scale * KnifeThrustDrPerDmg);
 
